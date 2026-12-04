@@ -60,7 +60,7 @@ Como Dev, quero listar todas as contas com seus saldos, para escolher origem e d
 1. Iniciar ou reiniciar a aplicação, sem criar contas.
 2. Rodar `curl -s http://localhost:<porta>/accounts`.
 3. Conferir que todas as contas de exemplo trazem a mesma data de criação.
-4. Conferir que elas aparecem em ordem crescente de UUID, comparando com a lista de UUIDs fixos do README.
+4. Conferir que elas aparecem em ordem crescente de UUID, comparando os UUIDs retornados nessa mesma resposta de `GET /accounts`, sem depender do README.
 
 Um teste unitário é opcional.
 
