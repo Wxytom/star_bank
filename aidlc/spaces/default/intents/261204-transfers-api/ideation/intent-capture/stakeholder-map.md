@@ -1,4 +1,4 @@
-# Stakeholder Map — API REST de Transferências
+# Stakeholder Map — API de Transferências Bancárias Simulada
 
 ## Key Stakeholders
 
@@ -18,9 +18,9 @@
 
 | Stakeholder | Canal | Frequência | Source |
 |---|---|---|---|
-| Professor / Avaliador | Repositório GitHub (README, documentação OpenAPI) | Entrega única ao final do projeto | [Q2][Q3] |
-| Desenvolvedor (estudante) | Interação direta com a API (Postman, curl, testes automatizados) | Durante todo o desenvolvimento e testes | [Q2] |
+| Professor / Avaliador | Repositório público no GitHub + documentação OpenAPI no README | Entrega única ao final do projeto, conforme orientação do professor | [Q1][Q2][Q3] |
+| Desenvolvedor (estudante) | Interação direta com a API (Postman, curl, testes automatizados) e, desde a mudança de escopo de 2026-12-04 (D-24), a interface web local de demonstração | Durante todo o desenvolvimento e testes | [Q2] |
 
 ## Assumptions & Open Questions
 
-- O canal de entrega ao avaliador (GitHub) e a frequência (entrega única) foram inferidos de Q1, Q2 e Q3, mas não foram confirmados diretamente pelo usuário. [assumption]
+(Nenhuma no momento.)

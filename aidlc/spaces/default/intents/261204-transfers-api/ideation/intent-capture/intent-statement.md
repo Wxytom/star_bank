@@ -1,8 +1,8 @@
-# Intent Statement — API REST de Transferências
+# Intent Statement — API de Transferências Bancárias Simulada
 
 ## Problem Statement
 
-Estudantes e desenvolvedores que aprendem sobre sistemas de pagamento e APIs REST precisam de um projeto prático que demonstre as regras de negócio fundamentais de transferências financeiras (atomicidade, idempotência, validação de saldo) em um ambiente seguro e autocontido, sem risco de movimentar dinheiro real ou expor credenciais sensíveis. [Q1]
+Este projeto é um exercício prático proposto por professor ou curso, com o objetivo de demonstrar domínio das regras de negócio fundamentais de transferências financeiras (atomicidade, idempotência, validação de saldo) em um ambiente seguro e autocontido, sem risco de movimentar dinheiro real ou expor credenciais sensíveis. [Q1]
 
 ## Target Customer
 
@@ -21,13 +21,14 @@ Estudantes e desenvolvedores que aprendem sobre sistemas de pagamento e APIs RES
 
 ## Initiative Trigger
 
-Exercício prático proposto por professor ou curso, com objetivo de demonstrar domínio dos conceitos de APIs REST, regras de negócio financeiras e boas práticas de desenvolvimento. [Q1]
+Exercício prático proposto por professor ou curso, com objetivo de demonstrar domínio dos conceitos de APIs REST, regras de negócio financeiras e boas práticas de desenvolvimento. A entrega é realizada em repositório público no GitHub, conforme orientação do professor. [Q1]
 
 ## Initial Scope Signal
 
 - **Workflow-selected scope:** `feature` — ciclo completo de uma funcionalidade nova, com todas as fases de design, construção e operação. [scope] workflow-selected
 - **Boundary confirmed by user:** Esta primeira versão **não inclui** autenticação de usuário, conversão de moedas (apenas BRL) e persistência permanente de dados (armazenamento em memória, resetado ao reiniciar a API). [Q4]
+- **Mudança de escopo (2026-12-04):** a pessoa incluiu uma interface web simples de demonstração, servida pelo mesmo servidor local da API e sem CORS, para criar contas, consultar saldos e histórico e transferir. O desenho visual fica para depois. Ver D-24 em `ideation/approval-handoff/decision-log.md`.
 
 ## Assumptions & Open Questions
 
-- O canal de entrega (GitHub) e a frequência (entrega única ao final) foram inferidos a partir de Q1 e Q3, mas não foram confirmados diretamente pelo usuário. [assumption]
+(Nenhuma no momento.)

@@ -1,0 +1,1 @@
+X. Sem percentual mínimo de cobertura. Testes e cobertura são desejáveis mas não obrigatórios para concluir a entrega.

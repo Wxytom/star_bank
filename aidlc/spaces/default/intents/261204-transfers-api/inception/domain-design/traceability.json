@@ -1,0 +1,23 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["US6.1","US1.2","US2.1","US1.1","US1.3","US3.1","US4.1","US5.2","US4.2","US4.3","US5.1","US8.1","US7.1","US7.2","US7.3","US7.4","US8.2"],
+  "coverage": [
+    { "id": "US1.1", "status": "OK", "target": "Accounts, Account, HttpApi" },
+    { "id": "US1.2", "status": "OK", "target": "Accounts, Account" },
+    { "id": "US1.3", "status": "OK", "target": "Accounts, Account, HttpApi" },
+    { "id": "US2.1", "status": "OK", "target": "Transfers, Transfer, Accounts, HttpApi" },
+    { "id": "US3.1", "status": "OK", "target": "Transfers, IdempotencyRecord, HttpApi" },
+    { "id": "US4.1", "status": "OK", "target": "Transfers, Transfer" },
+    { "id": "US4.2", "status": "OK", "target": "Transfers, Transfer, HttpApi" },
+    { "id": "US4.3", "status": "OK", "target": "Transfers, Transfer, Accounts" },
+    { "id": "US5.1", "status": "OK", "target": "HttpApi" },
+    { "id": "US5.2", "status": "OK", "target": "Transfers, Accounts" },
+    { "id": "US6.1", "status": "OK", "target": "Accounts, Account" },
+    { "id": "US7.1", "status": "OK", "target": "WebUi" },
+    { "id": "US7.2", "status": "OK", "target": "WebUi, HttpApi" },
+    { "id": "US7.3", "status": "OK", "target": "WebUi" },
+    { "id": "US7.4", "status": "OK", "target": "WebUi" },
+    { "id": "US8.1", "status": "N/A", "target": "Documentação (README) não corresponde a componente nem a entidade de domínio" },
+    { "id": "US8.2", "status": "N/A", "target": "Documentação (especificação OpenAPI) não corresponde a componente nem a entidade de domínio" }
+  ]
+}

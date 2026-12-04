@@ -58,13 +58,37 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER integrar com banco real, nem usar dinheiro real ou credenciais reais (affirmed 2026-12-04)
+
+- NEVER implementar login ou autenticação nesta versão (affirmed 2026-12-04)
+
+- NEVER usar CORS com origem curinga (`*`) ou liberar origens que não sejam a origem local da interface web (affirmed 2026-12-04)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
 <!-- Format: - ALWAYS [behavior] (affirmed [date]) -->
 <!-- Example: - ALWAYS use Result<T,E> for fallible operations in service layer (affirmed 2026-05-17) -->
 
+- ALWAYS executar o débito e o crédito de uma transferência como uma única operação atômica, sem estado parcial (affirmed 2026-12-04)
+
+- ALWAYS exigir o cabeçalho `Idempotency-Key` em transferências, e cada chave deve corresponder a exatamente uma transferência (affirmed 2026-12-04)
+
+- ALWAYS recusar transferências cujo valor exceda o saldo disponível da conta de origem (affirmed 2026-12-04)
+
+- ALWAYS recusar transferências em que a conta de origem e a de destino sejam a mesma (affirmed 2026-12-04)
+
+- ALWAYS representar e trafegar valores monetários como centavos inteiros (affirmed 2026-12-04)
+
+- ALWAYS limitar o CORS à origem local da interface web quando a interface e a API usarem endereços locais diferentes (affirmed 2026-12-04)
+
+- ALWAYS usar apenas dados fictícios e manter toda a simulação local (affirmed 2026-12-04)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- ALWAYS converter valores em reais digitados direto do texto para centavos inteiros, sem ponto flutuante (learned 2026-12-04) <!-- cid:261204-transfers-api:requirements-analysis:1d7e5d0ddfab9c701b088c4ae62a2315df0d06d301d3afd27f8c5d2a5b43252d -->
+- ALWAYS somar saldos com BigInt, e não com Number, sempre que a soma puder passar de Number.MAX_SAFE_INTEGER (learned 2026-12-04) <!-- cid:261204-transfers-api:requirements-analysis:20f5dbd204212ff8b5b0bdea74502e608e61238d8d486c6bf1b03be05434a80d -->
+- ALWAYS separar critérios Given/When/Then que combinam resultados diferentes, um resultado verificável por critério (learned 2026-12-04) <!-- cid:261204-transfers-api:user-stories:83246cc61c215e48fd83692bab68f622b7c894451b4a35b2ab3385d37da86400 -->
+- ALWAYS dizer como verificar manualmente cada critério que exige um passo especial, sem tornar testes automatizados obrigatórios (learned 2026-12-04) <!-- cid:261204-transfers-api:user-stories:f156f10ebbd2698fb32f36bd4019fe304f8c758e7271b18461cc42a2c3e6e298 -->
