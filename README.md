@@ -394,4 +394,5 @@ Ele usa a porta `3000`, ou a definida em `PORT`. Outros comandos úteis: `npm ru
 
 ## Observações
 
-- Um id com codificação percentual inválida no caminho (por exemplo `/transfers/%zz`) é recusado antes de chegar à API e recebe `404` com `NOT_FOUND`, como as rotas inexistentes.
+- Um id com codificação percentual inválida no caminho (por exemplo `/transfers/%zz`) é recusado antes de chegar à API e recebe `404` com `NOT_FOUND`, como as rotas inexistentes.#   s t a r _ b a n k  
+ 
