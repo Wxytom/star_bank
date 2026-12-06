@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-history",
+  "upstream_ids": ["NFR1.8","NFR1.9","NFR2.3","NFR5.7","NFR5.8","NFR4.8","NFR1.10","NFR4.3","NFR4.9","NFR3.4","NFR4.10","NFR8.7","NFR6.10","NFR6.11","NFR7.3"],
+  "coverage": [
+    { "id": "NFR1.8", "status": "OK", "target": "performance-design: só leituras em memória" },
+    { "id": "NFR1.9", "status": "OK", "target": "performance-design: uma passada em listTransfers, sem índice" },
+    { "id": "NFR2.3", "status": "OK", "target": "security-design: sem middleware de autenticação" },
+    { "id": "NFR5.7", "status": "OK", "target": "security-design: parseIdParam como primeiro passo" },
+    { "id": "NFR5.8", "status": "OK", "target": "security-design: DomainError e tratamento central de U1" },
+    { "id": "NFR4.8", "status": "OK", "target": "security-design: serviço importa só as leituras de C5" },
+    { "id": "NFR1.10", "status": "OK", "target": "security-design: sem rede e sem variável de ambiente" },
+    { "id": "NFR4.3", "status": "OK", "target": "scalability-design: mesmo processo único de U1" },
+    { "id": "NFR4.9", "status": "OK", "target": "scalability-design: consultas síncronas sem await" },
+    { "id": "NFR3.4", "status": "OK", "target": "reliability-design: cinco campos copiados sem conversão" },
+    { "id": "NFR4.10", "status": "OK", "target": "reliability-design: filtro sem reordenar herda FR4.4" },
+    { "id": "NFR8.7", "status": "OK", "target": "observability-design: sem linhas próprias, erro inesperado pelo tratamento central" },
+    { "id": "NFR6.10", "status": "OK", "target": "logical-components: sem dependência nova" },
+    { "id": "NFR6.11", "status": "OK", "target": "logical-components: routes, controllers e services" },
+    { "id": "NFR7.3", "status": "OK", "target": "logical-components: testes unitários opcionais do serviço de consultas" }
+  ]
+}

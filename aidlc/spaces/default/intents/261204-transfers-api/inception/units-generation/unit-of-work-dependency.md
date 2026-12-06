@@ -71,12 +71,12 @@ Construir em paralelo não é obrigatório. A ordem é decidida em Delivery Plan
 
 U1 (`u1-transfer-core`) é o primeiro Unit da ordem do grafo e a fatia integrada. Ele não depende de nenhum outro Unit e é verificado manualmente com curl, só com o código de U1, nestes passos (`<porta>` é a porta local configurada; `<origem>` e `<destino>` são UUIDs de contas de exemplo):
 
-1. **Consultar as contas de exemplo e obter os UUIDs:** `curl -s http://localhost:<porta>/accounts` (as contas vêm em `items`, cada uma com `id`, `holderName`, `balanceCents` e `createdAt`)
-2. **Consultar uma conta:** `curl -s http://localhost:<porta>/accounts/<origem>`
-3. **Transferir:** `curl -s -X POST http://localhost:<porta>/transfers -H "Content-Type: application/json" -H "Idempotency-Key: skeleton-1" -d '{"fromAccountId":"<origem>","toAccountId":"<destino>","amountCents":2500}'`
+1. **Consultar as contas de exemplo e obter os UUIDs:** `curl -s http://127.0.0.1:<porta>/accounts` (as contas vêm em `items`, cada uma com `id`, `holderName`, `balanceCents` e `createdAt`)
+2. **Consultar uma conta:** `curl -s http://127.0.0.1:<porta>/accounts/<origem>`
+3. **Transferir:** `curl -s -X POST http://127.0.0.1:<porta>/transfers -H "Content-Type: application/json" -H "Idempotency-Key: skeleton-1" -d '{"fromAccountId":"<origem>","toAccountId":"<destino>","amountCents":2500}'`
 4. **Reenviar com a mesma chave:** repetir o comando do passo 3 e conferir que a resposta é a mesma transferência, com o mesmo status 201 e o mesmo corpo.
 5. **Conferir os saldos:** repetir o passo 1 e conferir que o `balanceCents` da origem diminuiu 2500 e o do destino aumentou 2500, uma vez só.
-6. **Listar as transferências:** `curl -s http://localhost:<porta>/transfers` e conferir que `items` tem uma transferência só.
+6. **Listar as transferências:** `curl -s http://127.0.0.1:<porta>/transfers` e conferir que `items` tem uma transferência só.
 
 Os nomes dos campos (`fromAccountId`, `toAccountId`, `amountCents`, `balanceCents`) e o formato `{ "items": [ ... ] }` das listas seguem o contrato fixado em [contract-summary](../contract-design/contract-summary.md).
 

@@ -1,0 +1,17 @@
+{
+  "stage": "functional-design",
+  "unit": "u5-docs",
+  "upstream_ids": ["AC8.1.1","AC8.1.2","AC8.1.3","AC8.2.1","AC8.2.2","AC8.2.3"],
+  "coverage": [
+    { "id": "AC8.1.1", "status": "OK", "target": "BR1.5" },
+    { "id": "AC8.1.2", "status": "OK", "target": "BR1.6" },
+    { "id": "AC8.1.3", "status": "OK", "target": "BR1.7" },
+    { "id": "AC8.2.1", "status": "OK", "target": "BR1.1, BR1.2" },
+    { "id": "AC8.2.2", "status": "OK", "target": "BR1.2" },
+    { "id": "AC8.2.3", "status": "OK", "target": "BR1.3" }
+  ],
+  "reverse": [
+    { "id": "BR1.4", "status": "N/A", "target": "decisão Q4: registra o comportamento real de U1 com codificação percentual inválida" },
+    { "id": "BR1.8", "status": "N/A", "target": "decisão Q3: seções da interface web e dos testes opcionais, sem critério próprio de US8" }
+  ]
+}

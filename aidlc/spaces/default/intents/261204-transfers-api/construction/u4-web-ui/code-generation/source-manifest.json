@@ -1,0 +1,16 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-web-ui",
+  "version": 1,
+  "writes": [
+    { "path": "public/money.js" },
+    { "path": "public/transfer-attempt.js" },
+    { "path": "public/api-client.js" },
+    { "path": "public/index.html" },
+    { "path": "public/styles.css" },
+    { "path": "public/app.js" },
+    { "path": "tests/web/money.test.js" },
+    { "path": "tests/web/transfer-attempt.test.js" },
+    { "path": "eslint.config.js" }
+  ]
+}

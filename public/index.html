@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transferências (simulação acadêmica)</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Transferências</h1>
+      <p>Simulação acadêmica local, com dados fictícios.</p>
+    </header>
+
+    <main>
+      <section aria-labelledby="accounts-title">
+        <h2 id="accounts-title">Contas</h2>
+        <p id="accounts-status" aria-live="polite"></p>
+        <button type="button" id="accounts-retry" hidden>Tentar de novo</button>
+        <ul id="accounts-list"></ul>
+
+        <h3>Criar conta</h3>
+        <form id="create-form" novalidate>
+          <p>
+            <label for="holder-name">Nome do titular</label>
+            <input
+              id="holder-name"
+              name="holderName"
+              type="text"
+              autocomplete="off"
+            />
+          </p>
+          <p>
+            <label for="initial-balance"
+              >Saldo inicial em reais (por exemplo 123,45)</label
+            >
+            <input
+              id="initial-balance"
+              name="initialBalance"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </p>
+          <p><button type="submit" id="create-submit">Criar conta</button></p>
+          <p id="create-message" class="message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="transfer-title">
+        <h2 id="transfer-title">Transferência</h2>
+        <form id="transfer-form" novalidate>
+          <p>
+            <label for="from-account">Conta de origem</label>
+            <select id="from-account" name="fromAccountId"></select>
+          </p>
+          <p>
+            <label for="to-account">Conta de destino</label>
+            <select id="to-account" name="toAccountId"></select>
+          </p>
+          <p>
+            <label for="amount">Valor em reais (por exemplo 25,00)</label>
+            <input
+              id="amount"
+              name="amount"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </p>
+          <p><button type="submit" id="transfer-submit">Transferir</button></p>
+          <p id="transfer-message" class="message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="history-title">
+        <h2 id="history-title">Histórico</h2>
+        <p id="history-account"></p>
+        <p id="history-status" aria-live="polite">
+          Escolha uma conta em "Ver histórico" para ver as transferências dela.
+        </p>
+        <button type="button" id="history-retry" hidden>Tentar de novo</button>
+        <ul id="history-list"></ul>
+      </section>
+    </main>
+  </body>
+</html>

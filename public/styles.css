@@ -1,0 +1,71 @@
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
+section {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  border: 1px solid #555555;
+  border-radius: 0.25rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+}
+
+input,
+select {
+  width: 100%;
+  max-width: 24rem;
+  box-sizing: border-box;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #1a4fd6;
+  outline-offset: 2px;
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+ul {
+  padding-left: 1.25rem;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
+
+li button {
+  margin-left: 0.5rem;
+}
+
+/* O estado de erro nunca depende só da cor: a mensagem vem escrita e com sublinhado. */
+.message {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
+.message.error {
+  color: #a00000;
+  text-decoration: underline;
+}

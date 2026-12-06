@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-history",
+  "upstream_ids": ["NFR1","NFR2","NFR3","NFR4","NFR5","NFR6","NFR7","NFR8","NFR9"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.8, NFR1.9, NFR1.10" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.3" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.4" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.8, NFR4.9, NFR4.10" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.7, NFR5.8" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.10, NFR6.11" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.3" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.7" },
+    { "id": "NFR9", "status": "N/A", "target": "requisito do navegador e da interface, que são de U4" }
+  ]
+}

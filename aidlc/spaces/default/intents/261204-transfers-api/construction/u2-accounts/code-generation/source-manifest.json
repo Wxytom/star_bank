@@ -1,0 +1,12 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-accounts",
+  "version": 1,
+  "writes": [
+    { "path": "src/services/account-creation-service.ts" },
+    { "path": "src/services/account-creation-service.test.ts" },
+    { "path": "src/controllers/account-creation-controller.ts" },
+    { "path": "src/routes/account-routes.ts" },
+    { "path": "src/app.ts" }
+  ]
+}

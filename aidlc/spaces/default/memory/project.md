@@ -27,6 +27,8 @@
 
 <!-- Project-specific specialisation. -->
 
+- ALWAYS seguir nos planos de código a prática de testes aprovada: só testes unitários opcionais das regras centrais, sem testes de integração HTTP, sem cobertura mínima e sem CI (learned 2026-12-05) <!-- cid:261204-transfers-api:code-generation:65d5d208990345fb674af2449f3d2e66c847073b83fd9e59d3c059e92021a6f9 -->
+
 ## Guard Policy
 
 <!-- Project-specific. Mode: strict, relaxed, or off. Strict here holds for every intent, whatever one person asks in chat; relaxed or off here applies to every intent whose policy came from its scope, unless the person sets another; changing this line changes it. A section under the retired Change Control heading, written by an earlier release, is still read. -->

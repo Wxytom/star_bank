@@ -1,0 +1,12 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-history",
+  "version": 1,
+  "writes": [
+    { "path": "src/services/history-service.ts" },
+    { "path": "src/services/history-service.test.ts" },
+    { "path": "src/controllers/history-controller.ts" },
+    { "path": "src/routes/history-routes.ts" },
+    { "path": "src/app.ts" }
+  ]
+}

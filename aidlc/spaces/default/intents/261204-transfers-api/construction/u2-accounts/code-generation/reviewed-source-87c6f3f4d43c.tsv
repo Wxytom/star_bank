@@ -1,0 +1,6 @@
+manifest	dc663770a6643d01e63a00302edfe5fb25a609fae128fac1fca10b43c22bd752	-
+	src/app.ts	100644	f8637f84b254db1d899610cbfd3d23a35d2e20697b6c6e5f78927189b5653db0
+	src/controllers/account-creation-controller.ts	100644	a8eff1ecc26e01665bfefa784262d18860ed5bd3f40736d838302e7317d20a50
+	src/routes/account-routes.ts	100644	a2002420a90c68f72532fe86c88cd33931d3695025300f6a949087d533d2d63e
+	src/services/account-creation-service.test.ts	100644	a989b23eda0df710d177436dc840647b0eb684e1a830cdb947f5122d5d7497fb
+	src/services/account-creation-service.ts	100644	029f1884f0abb7914a9b84483e366ac64be58aa48a54d43d5639f21d602bbdc9

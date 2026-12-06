@@ -1,0 +1,33 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-transfer-core",
+  "version": 1,
+  "writes": [
+    { "path": ".gitignore" },
+    { "path": "package.json" },
+    { "path": "package-lock.json" },
+    { "path": "tsconfig.json" },
+    { "path": "eslint.config.js" },
+    { "path": ".vscode/settings.json" },
+    { "path": "public/.gitkeep" },
+    { "path": "scripts/concurrency-check.ts" },
+    { "path": "src/app.ts" },
+    { "path": "src/server.ts" },
+    { "path": "src/config/port.ts" },
+    { "path": "src/errors/domain-error.ts" },
+    { "path": "src/models/account.ts" },
+    { "path": "src/models/transfer.ts" },
+    { "path": "src/models/idempotency-record.ts" },
+    { "path": "src/models/seed-accounts.ts" },
+    { "path": "src/services/uuid.ts" },
+    { "path": "src/services/account-service.ts" },
+    { "path": "src/services/account-service.test.ts" },
+    { "path": "src/services/logger.ts" },
+    { "path": "src/services/transfer-service.ts" },
+    { "path": "src/services/transfer-service.test.ts" },
+    { "path": "src/http/shared.ts" },
+    { "path": "src/controllers/account-controller.ts" },
+    { "path": "src/controllers/transfer-controller.ts" },
+    { "path": "src/routes/core-routes.ts" }
+  ]
+}

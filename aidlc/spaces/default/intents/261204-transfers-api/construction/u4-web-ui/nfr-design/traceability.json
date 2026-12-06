@@ -1,0 +1,23 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-web-ui",
+  "upstream_ids": ["NFR1.11","NFR1.12","NFR1.13","NFR2.4","NFR1.14","NFR5.9","NFR5.10","NFR3.5","NFR4.11","NFR1.15","NFR6.12","NFR6.13","NFR7.4","NFR8.8","NFR9.1","NFR9.2"],
+  "coverage": [
+    { "id": "NFR1.11", "status": "OK", "target": "performance-design: só arquivos relativos de public/, sem build" },
+    { "id": "NFR1.12", "status": "OK", "target": "performance-design: AbortController com 10 segundos" },
+    { "id": "NFR1.13", "status": "OK", "target": "performance-design: lista montada de uma vez, resposta antiga descartada" },
+    { "id": "NFR2.4", "status": "OK", "target": "security-design: sem login nem Authorization" },
+    { "id": "NFR1.14", "status": "OK", "target": "security-design: fetch só com caminhos relativos da mesma origem" },
+    { "id": "NFR5.9", "status": "OK", "target": "security-design: textContent e new Option, sem innerHTML" },
+    { "id": "NFR5.10", "status": "OK", "target": "security-design: Content-Type JSON e resposta conferida" },
+    { "id": "NFR3.5", "status": "OK", "target": "security-design: regex ancorada e BigInt em money.js" },
+    { "id": "NFR4.11", "status": "OK", "target": "security-design: botão desativado e chave reutilizada só com dados iguais" },
+    { "id": "NFR1.15", "status": "OK", "target": "security-design: tentativa só em memória" },
+    { "id": "NFR6.12", "status": "OK", "target": "logical-components: módulos ES sem framework nem build" },
+    { "id": "NFR6.13", "status": "OK", "target": "logical-components: bloco de globais no eslint.config.js e Prettier" },
+    { "id": "NFR7.4", "status": "OK", "target": "logical-components: testes em tests/web com node:test" },
+    { "id": "NFR8.8", "status": "OK", "target": "logical-components: sem console.log na interface" },
+    { "id": "NFR9.1", "status": "OK", "target": "logical-components: só recursos das versões atuais dos três navegadores" },
+    { "id": "NFR9.2", "status": "OK", "target": "logical-components: elementos nativos, sem tabindex positivo" }
+  ]
+}

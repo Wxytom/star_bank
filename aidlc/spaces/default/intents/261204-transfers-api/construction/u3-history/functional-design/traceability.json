@@ -1,0 +1,18 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-history",
+  "upstream_ids": ["AC4.2.1","AC4.2.2","AC4.2.3","AC4.3.1","AC4.3.2","AC4.3.3","AC4.3.4"],
+  "coverage": [
+    { "id": "AC4.2.1", "status": "OK", "target": "BR1.3" },
+    { "id": "AC4.2.2", "status": "OK", "target": "BR1.2" },
+    { "id": "AC4.2.3", "status": "OK", "target": "BR1.1" },
+    { "id": "AC4.3.1", "status": "OK", "target": "BR1.6" },
+    { "id": "AC4.3.2", "status": "OK", "target": "BR1.6" },
+    { "id": "AC4.3.3", "status": "OK", "target": "BR1.5" },
+    { "id": "AC4.3.4", "status": "OK", "target": "BR1.4" }
+  ],
+  "reverse": [
+    { "id": "BR1.7", "status": "N/A", "target": "regra de só leitura do contrato C5, sem critério próprio" },
+    { "id": "BR1.8", "status": "N/A", "target": "ordem fixa das verificações, regra técnica que combina BR1.1 a BR1.6" }
+  ]
+}

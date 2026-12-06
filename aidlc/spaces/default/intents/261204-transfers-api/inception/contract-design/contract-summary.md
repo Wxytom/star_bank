@@ -58,7 +58,7 @@ info:
     o corpo { error, code } e code NOT_FOUND, descrito na resposta reutilizável
     RouteNotFound em components.responses.
 servers:
-  - url: http://localhost:{port}
+  - url: http://127.0.0.1:{port}
     variables:
       port:
         default: "3000"

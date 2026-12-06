@@ -1,0 +1,403 @@
+openapi: 3.0.3
+info:
+  title: API de Transferências Bancárias Simulada
+  version: 1.0.0
+  description: >
+    API local, sem login, com contas e transferências fictícias em BRL.
+    Todos os valores em dinheiro são inteiros em centavos. Todas as respostas
+    da API usam Content-Type application/json. Todos os erros usam o corpo
+    { error, code }.
+    Rotas inexistentes (FR5.4): o servidor trata primeiro os caminhos da API
+    descritos em paths; depois procura um arquivo da interface na pasta
+    estática; qualquer outro caminho, com qualquer método, recebe HTTP 404 com
+    o corpo { error, code } e code NOT_FOUND, descrito na resposta reutilizável
+    RouteNotFound em components.responses.
+    Um id com codificação percentual inválida no caminho (por exemplo
+    /transfers/%zz) recebe 404 NOT_FOUND, como as rotas inexistentes.
+servers:
+  - url: http://127.0.0.1:{port}
+    variables:
+      port:
+        default: "3000"
+        description: Porta local configurada
+paths:
+  /accounts:
+    get:
+      operationId: listAccounts
+      x-owner-unit: u1-transfer-core
+      summary: Lista todas as contas com saldo (FR1.4)
+      description: >
+        Ordem por createdAt crescente; em empate, pelo id em ordem crescente.
+        Sem paginação.
+      responses:
+        "200":
+          description: Lista de contas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountList"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createAccount
+      x-owner-unit: u2-accounts
+      summary: Cria uma conta fictícia (FR1.1 a FR1.3)
+      description: >
+        Ordem das verificações, devolvendo o erro da primeira que falhar:
+        1 corpo JSON válido (INVALID_JSON); 2 campos obrigatórios presentes,
+        tipos certos e sem campos desconhecidos, incluindo initialBalanceCents
+        que não é número JSON (VALIDATION_ERROR); 3 nome do titular não vazio
+        depois de remover espaços das pontas e com no máximo 100 caracteres
+        (VALIDATION_ERROR); 4 saldo inicial inteiro, não negativo e no máximo
+        9007199254740991 (INVALID_AMOUNT). Quando há mais de um erro, vale o
+        primeiro nessa ordem.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccountRequest"
+      responses:
+        "201":
+          description: Conta criada, com UUID novo e createdAt da data real
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: >
+            INVALID_JSON (passo 1, corpo não é JSON válido); VALIDATION_ERROR
+            (passo 2, campo ausente, tipo errado, campo desconhecido ou
+            initialBalanceCents que não é número JSON; passo 3, nome vazio depois
+            de remover espaços das pontas ou com mais de 100 caracteres);
+            INVALID_AMOUNT (passo 4, initialBalanceCents não inteiro, negativo ou
+            acima de 9007199254740991).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /accounts/{id}:
+    get:
+      operationId: getAccount
+      x-owner-unit: u1-transfer-core
+      summary: Consulta uma conta com o saldo atual (FR1.5)
+      parameters:
+        - $ref: "#/components/parameters/AccountId"
+      responses:
+        "200":
+          description: Conta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: INVALID_ID (id não é um UUID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /accounts/{id}/transfers:
+    get:
+      operationId: listAccountTransfers
+      x-owner-unit: u3-history
+      summary: Lista as transferências concluídas de uma conta, como origem ou destino (FR4.3)
+      description: >
+        Da mais recente para a mais antiga; em empate de createdAt, a inserida
+        por último aparece primeiro (FR4.4). Sem paginação.
+      parameters:
+        - $ref: "#/components/parameters/AccountId"
+      responses:
+        "200":
+          description: Lista de transferências da conta (pode ser vazia)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferList"
+        "400":
+          description: INVALID_ID (id não é um UUID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /transfers:
+    get:
+      operationId: listTransfers
+      x-owner-unit: u1-transfer-core
+      summary: Lista todas as transferências concluídas (FR4.1)
+      description: >
+        Da mais recente para a mais antiga; em empate de createdAt, a inserida
+        por último aparece primeiro (FR4.4). Sem paginação. Transferências
+        recusadas não aparecem.
+      responses:
+        "200":
+          description: Lista de transferências
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferList"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createTransfer
+      x-owner-unit: u1-transfer-core
+      summary: Executa uma transferência com idempotência (FR2, FR3)
+      description: >
+        Ordem das verificações (FR2.9), devolvendo o erro da primeira que falhar:
+        1 corpo JSON válido; 2 campos obrigatórios, tipos certos e sem campos
+        desconhecidos; 3 Idempotency-Key presente e válida; 4 chave já ligada a
+        uma transferência concluída (mesmos dados devolvem a resposta original,
+        dados diferentes recebem 409); 5 para chave nova, ids bem formados,
+        contas existentes, origem diferente do destino, valor válido, saldo
+        suficiente e limite do destino; 6 operação atômica. Uma tentativa
+        recusada não registra a chave.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransferRequest"
+      responses:
+        "201":
+          description: >
+            Transferência registrada. Um reenvio com a mesma chave e os mesmos
+            dados recebe o mesmo status 201 e o mesmo corpo da original, sem nova
+            transferência nem mudança de saldo (FR3.3).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transfer"
+        "400":
+          description: >
+            INVALID_JSON (passo 1); VALIDATION_ERROR (passo 2, incluindo
+            amountCents que não é número JSON, ou passo 3 com chave vazia ou com
+            mais de 255 caracteres); IDEMPOTENCY_KEY_REQUIRED (passo 3, cabeçalho
+            ausente); INVALID_ID (passo 5, fromAccountId ou toAccountId não é
+            UUID); INVALID_AMOUNT (passo 5, amountCents não inteiro, zero,
+            negativo ou acima de 9007199254740991).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: ACCOUNT_NOT_FOUND (passo 5, origem ou destino não existe)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: IDEMPOTENCY_KEY_CONFLICT (passo 4, chave já usada com outros dados)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: >
+            SAME_ACCOUNT (origem igual ao destino); INSUFFICIENT_BALANCE (saldo da
+            origem menor que o valor); BALANCE_LIMIT_EXCEEDED (saldo do destino
+            passaria de 9007199254740991).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /transfers/{id}:
+    get:
+      operationId: getTransfer
+      x-owner-unit: u3-history
+      summary: Busca uma transferência pelo id (FR4.2)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID da transferência
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Transferência encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transfer"
+        "400":
+          description: INVALID_ID (id não é um UUID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: TRANSFER_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    AccountId:
+      name: id
+      in: path
+      required: true
+      description: UUID da conta
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >
+        Texto não vazio de até 255 caracteres. Ausente gera 400
+        IDEMPOTENCY_KEY_REQUIRED; vazio ou longo demais gera 400 VALIDATION_ERROR.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+  schemas:
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, holderName, balanceCents, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        holderName:
+          type: string
+          maxLength: 100
+        balanceCents:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          format: date-time
+          description: Instante em UTC no formato ISO 8601
+    AccountList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+    CreateAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [holderName, initialBalanceCents]
+      properties:
+        holderName:
+          type: string
+          maxLength: 100
+          description: Não vazio depois de remover espaços das pontas; nomes repetidos são permitidos
+        initialBalanceCents:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+    Transfer:
+      type: object
+      additionalProperties: false
+      required: [id, fromAccountId, toAccountId, amountCents, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromAccountId:
+          type: string
+          format: uuid
+        toAccountId:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          format: date-time
+          description: Instante em UTC no formato ISO 8601
+    TransferList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transfer"
+    CreateTransferRequest:
+      type: object
+      additionalProperties: false
+      required: [fromAccountId, toAccountId, amountCents]
+      properties:
+        fromAccountId:
+          type: string
+          description: UUID da conta de origem; formato verificado no passo 5 (INVALID_ID)
+        toAccountId:
+          type: string
+          description: UUID da conta de destino; formato verificado no passo 5 (INVALID_ID)
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, code]
+      properties:
+        error:
+          type: string
+          description: Mensagem em português; em VALIDATION_ERROR, nomeia o campo
+        code:
+          type: string
+          enum:
+            - INVALID_JSON
+            - VALIDATION_ERROR
+            - IDEMPOTENCY_KEY_REQUIRED
+            - INVALID_ID
+            - INVALID_AMOUNT
+            - ACCOUNT_NOT_FOUND
+            - TRANSFER_NOT_FOUND
+            - NOT_FOUND
+            - IDEMPOTENCY_KEY_CONFLICT
+            - SAME_ACCOUNT
+            - INSUFFICIENT_BALANCE
+            - BALANCE_LIMIT_EXCEEDED
+            - INTERNAL_ERROR
+  responses:
+    RouteNotFound:
+      description: >
+        NOT_FOUND. Resposta de qualquer caminho que não é da API nem corresponde
+        a um arquivo da pasta estática (FR5.4), como explica info.description.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalError:
+      description: INTERNAL_ERROR, sem stack trace nem caminho de arquivo; a causa vai para console.error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

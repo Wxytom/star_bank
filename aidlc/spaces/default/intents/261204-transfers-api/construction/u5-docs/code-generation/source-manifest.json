@@ -1,0 +1,6 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-docs",
+  "version": 1,
+  "writes": [{ "path": "README.md" }, { "path": "docs/openapi.yaml" }]
+}

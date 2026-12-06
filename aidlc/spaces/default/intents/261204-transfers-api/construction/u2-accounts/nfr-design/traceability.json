@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-accounts",
+  "upstream_ids": ["NFR1.7","NFR2.2","NFR5.4","NFR5.5","NFR5.6","NFR1.6","NFR4.3","NFR4.6","NFR3.3","NFR4.7"],
+  "coverage": [
+    { "id": "NFR1.7", "status": "OK", "target": "performance-design: só operações em memória" },
+    { "id": "NFR2.2", "status": "OK", "target": "security-design: sem middleware de autenticação" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design: rota usa jsonBody compartilhado" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design: validateFields e regras de nome e saldo na ordem de C2" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design: DomainError e tratamento central de U1" },
+    { "id": "NFR1.6", "status": "OK", "target": "security-design: sem rede e sem variável de ambiente" },
+    { "id": "NFR4.3", "status": "OK", "target": "scalability-design: mesmo processo único de U1" },
+    { "id": "NFR4.6", "status": "OK", "target": "scalability-design: createAccount síncrona sem await" },
+    { "id": "NFR3.3", "status": "OK", "target": "reliability-design: saldo inicial sem conversão, -0 vira 0" },
+    { "id": "NFR4.7", "status": "OK", "target": "reliability-design: verificações antes de addAccount" }
+  ]
+}
