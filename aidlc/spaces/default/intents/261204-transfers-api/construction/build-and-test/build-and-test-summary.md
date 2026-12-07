@@ -31,7 +31,7 @@ Sem piso de cobertura, nem para o projeto nem por Unit: a pessoa confirmou em Q1
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
 | TC-COV-80 | Testing Contract, `scope_floor` | 80% de linhas | Sem piso por decisão da pessoa (86,84% informativo) | Q1; `team.md`; NFR7.1 | build-and-test | N/A (a pessoa confirmou que não há piso de cobertura) |
-| TC-CI | Testing Contract, `scope_floor` | Testes em CI antes do merge | CI Pipeline ainda à frente | `aidlc-state.md` | ci-pipeline | N/A (CI Pipeline, mais adiante neste plano, configura o CI para rodar estes testes antes do merge) |
+| TC-CI | Testing Contract, `scope_floor` | Testes em CI antes do merge | Sem CI: CI Pipeline pulado a pedido da pessoa | `aidlc-state.md` | build-and-test | N/A (o plano não roda o CI Pipeline) |
 | TC-UNIT | Testing Contract, `strategy_volume` | Testes unitários passando | 35 de 35 | test-results.md | build-and-test | Met |
 | TC-INT | Testing Contract, `strategy_volume` | Fronteiras verificadas | 42 de 42 | test-results.md | build-and-test | Met |
 | BUILD | build-instructions | build e lint sem erros | Código 0 | test-results.md | build-and-test | Met |
@@ -59,7 +59,7 @@ Sem piso de cobertura, nem para o projeto nem por Unit: a pessoa confirmou em Q1
 
 - **Build**: pronto.
 - **Testes**: prontos. Todos os comandos passaram; todas as metas aplicáveis estão `Met`, exceto o comportamento da página no navegador, que só falta verificar num navegador real.
-- **Entrega**: pronta para o CI Pipeline, com a verificação manual da interface no navegador ainda pendente.
+- **Entrega**: pronta para as próximas etapas (o CI Pipeline foi pulado a pedido da pessoa), com a verificação manual da interface no navegador ainda pendente.
 
 ## Limitações e pendências
 

@@ -78,7 +78,7 @@ Nenhuma. Nenhum comando falhou.
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
 | TC-COV-80 | Testing Contract, `obligations.scope_floor` (5 planos) | 80% de linhas | 86,84% só nos arquivos carregados; sem piso por decisão da pessoa | Q1 de `build-and-test-questions.md`; `team.md` Testing Posture; NFR7.1 [Q7] do U1 | build-and-test | N/A (a pessoa confirmou que não há piso de cobertura) |
-| TC-CI | Testing Contract, `obligations.scope_floor` | Testes em CI antes do merge | Pendente para o CI Pipeline | `aidlc-state.md`: CI Pipeline ainda à frente | ci-pipeline | N/A (CI Pipeline, mais adiante neste plano, configura o CI para rodar estes testes antes do merge) |
+| TC-CI | Testing Contract, `obligations.scope_floor` | Testes em CI antes do merge | Sem CI: a pessoa pediu para pular o CI Pipeline | `aidlc-state.md`: CI Pipeline pulado | build-and-test | N/A (o plano não roda o CI Pipeline) |
 | TC-UNIT | Testing Contract, `strategy_volume` e unit-test-instructions de U1 a U4 | Testes unitários das regras centrais passando | 35 de 35 | Comandos da tabela de testes unitários | build-and-test | Met |
 | TC-INT | Testing Contract, `strategy_volume` (fronteiras principais) | Fronteiras entre Units verificadas | 42 de 42 verificações manuais | Seção Integração | build-and-test | Met |
 | BUILD | build-instructions | build e lint sem erros | Código 0 nos dois | Tabela Build | build-and-test | Met |
