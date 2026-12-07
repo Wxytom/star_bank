@@ -1,71 +1,770 @@
+/*
+  Caixa eletrônico Star Bank (simulação acadêmica).
+  Identidade própria: azul-noite, painéis em azul médio e âmbar para a estrela
+  e as ações principais. Contrastes de texto calculados com a fórmula WCAG:
+    texto claro #f4f7ff sobre o fundo da tela #0d1b40 ........ acima de 15:1
+    texto claro #f4f7ff sobre cartões #1b3270 ................ acima de 10:1
+    texto de apoio #c3cff0 sobre cartões #1b3270 ............. acima de 6:1
+    texto escuro #1a1200 sobre âmbar #ffb703 ................. acima de 10:1
+    etiqueta do rodapé #a9b8e0 sobre #0b1530 ................. acima de 8:1
+*/
+
+:root {
+  --night: #070d1f;
+  --frame-top: #24387a;
+  --frame-bottom: #0e1936;
+  --screen-top: #14275a;
+  --screen-bottom: #0d1b40;
+  --card: #1b3270;
+  --card-line: #4a69b8;
+  --text: #f4f7ff;
+  --muted: #c3cff0;
+  --amber: #ffb703;
+  --amber-hover: #ffd166;
+  --on-amber: #1a1200;
+  --mint: #5eead4;
+  --on-mint: #06201c;
+  --secondary: #2a4690;
+  --secondary-line: #9bb3ee;
+  --danger: #4a1830;
+  --danger-line: #ff8fa8;
+  --danger-text: #ffe3ea;
+  --error-text: #ffc9d3;
+  --footer-text: #a9b8e0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   font-family: system-ui, sans-serif;
+  font-size: 1.0625rem;
   line-height: 1.5;
-  max-width: 48rem;
+  margin: 0;
+  padding: 1rem;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 50% -10%, #1a2f6b 0, transparent 55%),
+    var(--night);
+  min-height: 100vh;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Moldura do caixa */
+.atm {
+  max-width: 44rem;
   margin: 0 auto;
   padding: 1rem;
-  color: #1a1a1a;
-  background: #ffffff;
+  background: linear-gradient(180deg, var(--frame-top), var(--frame-bottom));
+  border: 6px solid #0a1228;
+  border-radius: 1.5rem;
+  box-shadow:
+    inset 0 0 0 2px var(--card-line),
+    0 1.5rem 3rem rgba(0, 0, 0, 0.55);
 }
 
-section {
-  margin-bottom: 2rem;
-  padding: 1rem;
-  border: 1px solid #555555;
-  border-radius: 0.25rem;
+/* Cabeçalho com a marca e o indicador de etapa */
+.atm-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(7, 13, 31, 0.55);
+  border: 1px solid var(--card-line);
+  border-radius: 1rem;
 }
 
+.logo {
+  display: block;
+  width: 11rem;
+  max-width: 100%;
+  height: auto;
+}
+
+.logo-text {
+  font:
+    700 30px system-ui,
+    sans-serif;
+  fill: var(--text);
+  letter-spacing: 1px;
+}
+
+.steps-nav {
+  flex: 1 1 18rem;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-weight: 700;
+  border: 2px solid var(--card-line);
+  border-radius: 50%;
+}
+
+.steps li[aria-current="step"] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.steps li[aria-current="step"] .step-dot {
+  color: var(--on-mint);
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+/* O marcador "atual" é texto, então a etapa não depende só da cor. */
+.step-flag {
+  display: none;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--on-mint);
+  background: var(--mint);
+  border-radius: 0.75rem;
+}
+
+.steps li[aria-current="step"] .step-flag {
+  display: inline;
+}
+
+/* Tela interna */
+.atm-screen {
+  min-height: 22rem;
+  padding: 1.25rem;
+  color: var(--text);
+  background: linear-gradient(180deg, var(--screen-top), var(--screen-bottom));
+  border: 3px solid #0a1228;
+  border-radius: 1rem;
+  box-shadow: inset 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  margin-top: 0;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.9rem;
+}
+
+h2 {
+  font-size: 1.45rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--amber);
+  display: inline-block;
+}
+
+h3 {
+  font-size: 1.15rem;
+}
+
+.eyebrow,
+.card-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lead {
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+.status {
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
+/* Cartões e painéis com profundidade */
+.card {
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 0.25rem 0 rgba(7, 13, 31, 0.6),
+    0 0.75rem 1.25rem rgba(0, 0, 0, 0.35);
+}
+
+.card-value {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.session-card {
+  border-left: 6px solid var(--amber);
+}
+
+.balance-card {
+  padding: 1.5rem 1.25rem;
+  border-left: 6px solid var(--mint);
+}
+
+.balance-card .card-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+}
+
+.big {
+  margin: 0.25rem 0 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--amber-hover);
+}
+
+.receipt {
+  border-left: 6px solid var(--mint);
+}
+
+/* Formulários */
 label {
   display: block;
+  margin-bottom: 0.25rem;
   font-weight: 600;
+}
+
+form p {
+  margin: 0 0 1rem;
+}
+
+form p:last-child {
+  margin-bottom: 0;
 }
 
 input,
 select,
 button {
   font: inherit;
-  padding: 0.35rem 0.5rem;
+  min-height: 48px;
+  padding: 0.35rem 0.75rem;
 }
 
 input,
 select {
   width: 100%;
-  max-width: 24rem;
-  box-sizing: border-box;
+  color: #0b1530;
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 0.5rem;
+}
+
+/* Botões: o principal é âmbar; os demais mudam de tom e de forma. */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  font-weight: 700;
+  color: var(--on-amber);
+  background: var(--amber);
+  border: 2px solid var(--amber);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.2rem 0 #8a5a00;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--amber-hover);
+  border-color: var(--amber-hover);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0.1rem);
+  box-shadow: 0 0.1rem 0 #8a5a00;
+}
+
+.btn-primary {
+  min-height: 52px;
+  font-size: 1.125rem;
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: var(--secondary);
+  border-color: var(--secondary-line);
+  box-shadow: 0 0.2rem 0 #0a1228;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #3a5bb0;
+  border-color: var(--secondary-line);
+}
+
+.btn-danger {
+  color: var(--danger-text);
+  background: var(--danger);
+  border-color: var(--danger-line);
+  box-shadow: 0 0.2rem 0 #0a1228;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #6a2342;
+  border-color: var(--danger-line);
+}
+
+.btn-tile {
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 6rem;
+  padding: 0.75rem;
+  font-size: 1.0625rem;
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--card-line);
+  border-top: 6px solid var(--amber);
+  box-shadow:
+    0 0.2rem 0 #0a1228,
+    0 0.75rem 1.25rem rgba(0, 0, 0, 0.3);
+}
+
+.btn-tile .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--amber);
+}
+
+.btn-tile:hover:not(:disabled) {
+  background: #2a4690;
+  border-color: var(--secondary-line);
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #1a4fd6;
-  outline-offset: 2px;
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #1a4fd6;
+}
+
+/*
+  Títulos e textos não interativos recebem foco só por código (tabindex="-1",
+  para leitores de tela anunciarem a troca de tela). Sem contorno, sombra nem
+  fundo: a pessoa não vê destaque ao clicar neles. O foco visível de botões,
+  campos e caixas de seleção continua nas regras acima.
+*/
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 button:disabled,
 select:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
-ul {
-  padding-left: 1.25rem;
+/* Disposição dos blocos de botões */
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
-li {
-  margin-bottom: 0.5rem;
+.nav,
+.actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
 }
 
-li button {
-  margin-left: 0.5rem;
+.nav {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-line);
 }
 
-/* O estado de erro nunca depende só da cor: a mensagem vem escrita e com sublinhado. */
+.actions {
+  margin-top: 1rem;
+}
+
+/* Listas */
+.plain-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.2rem 0 rgba(7, 13, 31, 0.6);
+}
+
+.plain-list li br {
+  display: none;
+}
+
+.plain-list li button {
+  margin-top: 0.5rem;
+}
+
+.detail-list li {
+  margin-bottom: 0;
+  padding: 0.5rem 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--card-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.detail-list li:last-child {
+  border-bottom: 0;
+}
+
+.card .detail-list {
+  margin-bottom: 0;
+}
+
+/* Início: o que o caixa faz, em quatro blocos informativos */
+/* Cartões do início: 1 coluna até 480 px, 2 até 1024 px e 4 acima disso. */
+.features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.features li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 8rem;
+  min-height: 5.5rem;
+  margin: 0;
+  padding: 0.75rem 0.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Nenhuma palavra quebra no meio nos cartões e nos botões. */
+.features li,
+button {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+/* Valores rápidos: 2 colunas no celular e 4 a partir de 481 px. */
+.quick-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+/* "Limpar" numa linha própria, abaixo dos valores rápidos, centralizado. */
+.clear-row {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 1rem;
+}
+
+.clear-row button {
+  min-height: 48px;
+  min-width: 8rem;
+}
+
+.start-create {
+  margin-top: 0.75rem;
+}
+
+.features .icon {
+  color: var(--amber);
+}
+
+/* Saldo disponível da origem, com botão de olho */
+.source-balance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label eye"
+    "value value";
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--screen-bottom);
+  border: 1px solid var(--card-line);
+  border-left: 6px solid var(--mint);
+  border-radius: 0.75rem;
+}
+
+.source-balance .card-label {
+  grid-area: label;
+  align-self: center;
+  display: block;
+  margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.source-balance-value {
+  grid-area: value;
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--amber-hover);
+}
+
+.source-balance .btn-eye {
+  grid-area: eye;
+  align-self: center;
+  justify-self: end;
+}
+
+.btn-eye {
+  flex-shrink: 0;
+  min-width: 48px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.btn-eye[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+}
+
+/* Popup de saldo insuficiente */
+.alert-dialog {
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--card-line);
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.6);
+}
+
+.alert-dialog::backdrop {
+  background: rgba(7, 13, 31, 0.75);
+}
+
+.alert-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 0.75rem;
+  color: var(--amber);
+  border: 3px solid var(--amber);
+  border-radius: 50%;
+}
+
+.alert-icon svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.alert-dialog h2 {
+  display: block;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.25rem;
+}
+
+.alert-dialog p {
+  margin: 0 0 1.25rem;
+  text-decoration: none;
+}
+
+/* Erros aparecem no popup; aqui ficam só sucessos e avisos. */
 .message {
   min-height: 1.5em;
   font-weight: 600;
 }
 
-.message.error {
-  color: #a00000;
-  text-decoration: underline;
+/* Rodapé discreto */
+.atm-footer {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.atm-footer small {
+  font-size: 0.8125rem;
+  color: var(--footer-text);
+}
+
+@media (min-width: 40rem) {
+  .atm {
+    padding: 1.5rem;
+  }
+
+  .atm-screen {
+    padding: 1.75rem;
+  }
+
+  .menu-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 481px) {
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-amounts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1025px) {
+  .atm {
+    max-width: 56rem;
+  }
+
+  .features {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Celular: só a etapa atual aparece por extenso; os nomes das outras ficam para leitores de tela. */
+@media (max-width: 39.99rem) {
+  .steps {
+    justify-content: flex-start;
+  }
+
+  .steps li:not([aria-current="step"]) .step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .atm-header {
+    padding: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .big {
+    font-size: 2rem;
+  }
+}
+
+/* Até 400 px: paddings horizontais menores para o cartão de saldo caber. */
+@media (max-width: 400px) {
+  .atm {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .atm-screen {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .card {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  /* O rótulo ganha a linha toda; valor e botão de olho dividem a de baixo. */
+  .source-balance {
+    grid-template-areas:
+      "label label"
+      "value eye";
+    column-gap: 0.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+/* Até 360 px: valor um pouco menor. */
+@media (max-width: 360px) {
+  .source-balance-value {
+    font-size: 1.2rem;
+  }
 }
