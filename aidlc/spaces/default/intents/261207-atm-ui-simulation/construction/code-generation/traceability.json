@@ -1,0 +1,247 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR3.1",
+    "FR3.2",
+    "FR4.1",
+    "FR5.1",
+    "FR5.2",
+    "FR5.3",
+    "FR5.4",
+    "FR5.5",
+    "FR5.6",
+    "FR6.1",
+    "FR6.2",
+    "FR7.1",
+    "FR7.2",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "FR5.7",
+    "FR5.8",
+    "FR5.9",
+    "NFR8",
+    "NFR9",
+    "FR5.10",
+    "FR5.11",
+    "FR5.12",
+    "FR5.13",
+    "FR7.3",
+    "FR8.1",
+    "FR8.2",
+    "FR8.3",
+    "FR8.4",
+    "FR8.5"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "public/index.html"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "public/index.html"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "public/index.html"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "public/index.html"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR4.1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.2",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.3",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.4",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.5",
+      "status": "OK",
+      "target": "public/atm-format.js"
+    },
+    {
+      "id": "FR5.6",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR6.1",
+      "status": "OK",
+      "target": "public/atm-format.js"
+    },
+    {
+      "id": "FR6.2",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR7.1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR7.2",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "public/api-client.js"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "public/index.html"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "public/styles.css"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "tests/web/atm-format.test.js"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "public/styles.css"
+    },
+    {
+      "id": "FR5.7",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.8",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.9",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "public/account-labels.js"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "public/styles.css"
+    },
+    {
+      "id": "FR5.10",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.11",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.12",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR5.13",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR7.3",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR8.1",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR8.2",
+      "status": "OK",
+      "target": "public/error-dialogs.js"
+    },
+    {
+      "id": "FR8.3",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR8.4",
+      "status": "OK",
+      "target": "public/app.js"
+    },
+    {
+      "id": "FR8.5",
+      "status": "OK",
+      "target": "public/error-dialogs.js"
+    }
+  ]
+}
