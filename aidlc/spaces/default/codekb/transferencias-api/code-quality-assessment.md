@@ -1,14 +1,24 @@
 # Avaliação da qualidade do código
-
-- **Testes**: 4 arquivos de serviço em `src/services/*.test.ts` e 2 em `tests/web/`, todos com `node:test`. Sem script `npm test`, sem cobertura, sem testes HTTP e sem testes de DOM (`public/app.js`). A equipe tornou os testes opcionais.
-- **Lint e formatação**: ESLint com typescript-eslint recommended; Prettier. Os globais do navegador permitidos em `public/` são só `AbortController, clearTimeout, crypto, document, fetch, Option, setTimeout` (`eslint.config.js`).
-- **Tipos**: `strict` no backend. `public/` e `tests/` ficam fora do `tsconfig.json`.
-- **CI/CD**: ausente.
-- **Documentação**: README completo e OpenAPI; comentários de rastreabilidade.
-- **Segurança da UI**: texto da API entra no DOM sem `innerHTML`.
-
+- **Testes**: 4 arquivos de serviço em `src/services/*.test.ts` (varredura anterior) e 9 em `tests/web/`, todos com `node:test`. Sem script `npm test`, sem cobertura, sem testes HTTP e sem testes de DOM (`public/app.js`, `index.html` e `styles.css` não têm nenhum teste). Os testes de `tests/web/` cobrem só funções puras e comparam textos de mensagens, não marcação. A equipe tornou os testes opcionais.
+- **Lint e formatação**: ESLint com typescript-eslint recommended; Prettier. O store anterior registra que os globais do navegador permitidos em `public/` são só `AbortController, clearTimeout, crypto, document, fetch, Option, setTimeout` (`eslint.config.js`, não reaberto agora); código novo de UI que use outro global (por exemplo um objeto de biblioteca) precisa passar nessa regra.
+- **Tipos**: `strict` no backend. `public/` e `tests/` ficam fora do `tsconfig.json` (store anterior).
+- **CI/CD**: ausente (nenhum arquivo de pipeline na raiz).
+- **Documentação**: README completo e OpenAPI com a ordem das verificações; comentários de rastreabilidade (FR, BR, NFR, contratos); `styles.css` documenta os contrastes WCAG calculados.
+- **Segurança da UI**: texto da API entra no DOM sem `innerHTML` (`textContent`, `new Option`, `setAttribute`). Não há CSP, `helmet` nem CORS no servidor; `x-powered-by` desligado.
+- **Acessibilidade existente** (a preservar): `lang="pt-BR"`, `aria-labelledby` em cada seção, títulos com `tabindex="-1"` focados a cada troca de tela, `aria-live` em estados e mensagens, `aria-current="step"` e texto "atual" no indicador de etapa, `aria-pressed` e `aria-label` no botão de olho, `role="alertdialog"` nos popups com Tab preso dentro, alvos de toque de 48 a 52 px, foco visível de 3 px (branco mais sombra azul), contrastes calculados no cabeçalho do CSS, sem dependência só de cor para a etapa atual.
 ## Dívida técnica
 - Estado só em memória (decisão do escopo acadêmico).
 - Ausência de `npm test`.
-- `app.js` acopla a lógica aos ids do HTML; renomear um id quebra o carregamento do módulo.
-- Mensagens de erro do backend aparecem na tela sem tradução própria da UI.
+- `app.js` acopla a lógica aos ids do HTML; renomear um id quebra o carregamento do módulo (50 buscas por id logo no início e `addEventListener` direto em seguida).
+- `styles.css` não tem `prefers-reduced-motion`; hoje também não tem `transition` nem `animation`, então não há movimento a reduzir além de `transform` em `button:active`.
+- `showMessage` alterna a classe `error`, mas não existe regra `.error` ou `.message.error` em `styles.css`.
+- Estilos de botão dependem do seletor global `button`; os botões criados por `renderAccountsList` não têm classe.
+- Pontos de quebra misturam unidades (`40rem`, `481px`, `1025px`, `39.99rem`, `400px`, `360px`).
+- `[hidden] { display: none !important; }` em `styles.css` é a única proteção do atributo `hidden`; qualquer regra de exibição com `!important` mais tarde na cascata o anula.
+- Há 8 telas (`screen-*`), não 7; a tela de encerrar conta foi acrescentada depois da descrição original da UI.
+- Mensagens de erro do backend aparecem no popup sem tradução própria da UI para códigos fora dos cenários mapeados (caem em E8 com a mensagem da API).
+- A lista de códigos de erro está em três lugares do backend (`domain-error.ts`, enum do OpenAPI e tabela do README) mais os cenários da UI.
+- `account-creation-service.ts` importa `DomainError` de `http/shared.ts`, diferente dos outros serviços (varredura anterior).
+- `debit` e `credit` ignoram conta inexistente em silêncio (seguro hoje, porque `transfer()` já verificou; varredura anterior).
+- README: seção "Interface web" defasada e texto UTF-16 solto no fim do arquivo (varredura anterior, não reconferido).
+- Prose de backend neste store (sem status de conta, sete operações) defasado frente ao `app.js`; ver nota em [api-documentation.md](api-documentation.md).

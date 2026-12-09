@@ -1,59 +1,58 @@
 /*
-  Caixa eletrônico Star Bank (simulação acadêmica).
-  Identidade própria: azul-noite, painéis em azul médio e âmbar para a estrela
-  e as ações principais. Contrastes de texto calculados com a fórmula WCAG:
-    texto claro #f4f7ff sobre o fundo da tela #0d1b40 ........ acima de 15:1
-    texto claro #f4f7ff sobre cartões #1b3270 ................ acima de 10:1
-    texto de apoio #c3cff0 sobre cartões #1b3270 ............. acima de 6:1
-    texto escuro #1a1200 sobre âmbar #ffb703 ................. acima de 10:1
-    etiqueta do rodapé #a9b8e0 sobre #0b1530 ................. acima de 8:1
+  Caixa eletrônico Star Bank (simulação acadêmica), sobre o Bootstrap 5.3.9.
+  Identidade: azul-noite no cabeçalho e no botão principal, âmbar em destaques,
+  verde-menta só para sucesso e superfícies neutras claras.
+  Contrastes de texto calculados com a fórmula WCAG:
+    branco #ffffff sobre azul-noite #0f1f4a ................... cerca de 16:1
+    branco #ffffff sobre azul-noite claro #1b3680 (hover) ..... cerca de 11:1
+    azul-noite #0f1f4a sobre âmbar #ffb703 .................... cerca de 9:1
+    texto #1b2540 sobre o fundo #f2f5fb ....................... cerca de 14:1
+    texto de apoio #475569 sobre branco ....................... cerca de 7:1
+    texto de apoio #475569 sobre o fundo #f2f5fb .............. cerca de 6:1
+    branco #ffffff sobre vermelho #b42318 ..................... cerca de 6,5:1
+    #064e3b sobre o verde-menta claro #dcf7ee (sucesso) ....... cerca de 8:1
+    #7a1212 sobre o rosa claro #fdeaea (erro) ................. cerca de 9:1
+    anel de foco âmbar #ffb703 contra os halos #0f1f4a ........ cerca de 9:1
+    halo de foco azul-noite #0f1f4a sobre fundos claros ....... cerca de 15:1
+  Cabeçalho: texto branco e #c7d2f0 sobre #0f1f4a, acima de 10:1.
 */
 
 :root {
-  --night: #070d1f;
-  --frame-top: #24387a;
-  --frame-bottom: #0e1936;
-  --screen-top: #14275a;
-  --screen-bottom: #0d1b40;
-  --card: #1b3270;
-  --card-line: #4a69b8;
-  --text: #f4f7ff;
-  --muted: #c3cff0;
-  --amber: #ffb703;
-  --amber-hover: #ffd166;
-  --on-amber: #1a1200;
-  --mint: #5eead4;
-  --on-mint: #06201c;
-  --secondary: #2a4690;
-  --secondary-line: #9bb3ee;
-  --danger: #4a1830;
-  --danger-line: #ff8fa8;
-  --danger-text: #ffe3ea;
-  --error-text: #ffc9d3;
-  --footer-text: #a9b8e0;
+  --sb-night: #0f1f4a;
+  --sb-night-hover: #1b3680;
+  --sb-night-active: #162b6a;
+  --sb-amber: #ffb703;
+  --sb-amber-soft: #fff1c9;
+  --sb-mint: #2dd4bf;
+  --sb-mint-soft: #dcf7ee;
+  --sb-on-mint: #064e3b;
+  --sb-surface: #f2f5fb;
+  --sb-line: #cfd7e8;
+  --sb-text: #1b2540;
+  --sb-muted: #475569;
+  --sb-danger: #b42318;
+  --sb-danger-hover: #8f1c12;
+  --sb-error-bg: #fdeaea;
+  --sb-error-text: #7a1212;
+
+  --bs-primary: var(--sb-night);
+  --bs-primary-rgb: 15, 31, 74;
+  --bs-body-bg: var(--sb-surface);
+  --bs-body-color: var(--sb-text);
+  --bs-body-font-size: 1.0625rem;
+  --bs-border-radius: 0.75rem;
+  --bs-link-color: var(--sb-night-hover);
+  --bs-focus-ring-color: rgba(15, 31, 74, 0.35);
 }
 
 [hidden] {
   display: none !important;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
 body {
-  font-family: system-ui, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  margin: 0;
-  padding: 1rem;
-  color: var(--text);
-  background:
-    radial-gradient(circle at 50% -10%, #1a2f6b 0, transparent 55%),
-    var(--night);
   min-height: 100vh;
+  padding: 0.75rem;
+  background: var(--sb-surface);
 }
 
 .sprite {
@@ -63,31 +62,13 @@ body {
   overflow: hidden;
 }
 
-.icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Moldura do caixa */
+/* Moldura central */
 .atm {
-  max-width: 44rem;
+  max-width: 46rem;
   margin: 0 auto;
-  padding: 1rem;
-  background: linear-gradient(180deg, var(--frame-top), var(--frame-bottom));
-  border: 6px solid #0a1228;
-  border-radius: 1.5rem;
-  box-shadow:
-    inset 0 0 0 2px var(--card-line),
-    0 1.5rem 3rem rgba(0, 0, 0, 0.55);
 }
 
-/* Cabeçalho com a marca e o indicador de etapa */
+/* Cabeçalho azul-noite com a marca e o indicador de etapa */
 .atm-header {
   display: flex;
   flex-wrap: wrap;
@@ -96,9 +77,10 @@ body {
   gap: 0.75rem 1.5rem;
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  background: rgba(7, 13, 31, 0.55);
-  border: 1px solid var(--card-line);
-  border-radius: 1rem;
+  color: #ffffff;
+  background: var(--sb-night);
+  border-bottom: 4px solid var(--sb-amber);
+  border-radius: var(--bs-border-radius);
 }
 
 .logo {
@@ -112,7 +94,7 @@ body {
   font:
     700 30px system-ui,
     sans-serif;
-  fill: var(--text);
+  fill: #ffffff;
   letter-spacing: 1px;
 }
 
@@ -135,7 +117,7 @@ body {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.875rem;
-  color: var(--muted);
+  color: #c7d2f0;
 }
 
 .step-dot {
@@ -145,19 +127,19 @@ body {
   width: 1.5rem;
   height: 1.5rem;
   font-weight: 700;
-  border: 2px solid var(--card-line);
+  border: 2px solid #8fa3d6;
   border-radius: 50%;
 }
 
 .steps li[aria-current="step"] {
-  color: var(--text);
+  color: #ffffff;
   font-weight: 700;
 }
 
 .steps li[aria-current="step"] .step-dot {
-  color: var(--on-mint);
-  background: var(--mint);
-  border-color: var(--mint);
+  color: var(--sb-night);
+  background: var(--sb-amber);
+  border-color: var(--sb-amber);
 }
 
 /* O marcador "atual" é texto, então a etapa não depende só da cor. */
@@ -166,8 +148,8 @@ body {
   padding: 0 0.4rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--on-mint);
-  background: var(--mint);
+  color: var(--sb-night);
+  background: var(--sb-amber);
   border-radius: 0.75rem;
 }
 
@@ -175,16 +157,19 @@ body {
   display: inline;
 }
 
-/* Tela interna */
+/* Telas em cartões */
 .atm-screen {
-  min-height: 22rem;
-  padding: 1.25rem;
-  color: var(--text);
-  background: linear-gradient(180deg, var(--screen-top), var(--screen-bottom));
-  border: 3px solid #0a1228;
-  border-radius: 1rem;
-  box-shadow: inset 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35);
   overflow-wrap: anywhere;
+}
+
+.screen-card {
+  background: #ffffff;
+  border: 1px solid var(--sb-line);
+  box-shadow: 0 0.25rem 1rem rgba(15, 31, 74, 0.08);
+}
+
+.screen-card > .card-body {
+  padding: 1rem;
 }
 
 h1,
@@ -195,14 +180,14 @@ h3 {
 }
 
 h1 {
-  font-size: 1.9rem;
+  font-size: 1.75rem;
 }
 
 h2 {
-  font-size: 1.45rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 3px solid var(--amber);
   display: inline-block;
+  padding-bottom: 0.4rem;
+  font-size: 1.4rem;
+  border-bottom: 3px solid var(--sb-amber);
 }
 
 h3 {
@@ -216,29 +201,28 @@ h3 {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--sb-muted);
 }
 
 .lead {
   max-width: 34rem;
-  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--sb-muted);
 }
 
 .status {
   min-height: 1.5em;
-  color: var(--muted);
+  color: var(--sb-muted);
 }
 
-/* Cartões e painéis com profundidade */
-.card {
+/* Painéis internos das telas (antigos cartões) */
+.panel {
   margin: 0 0 1rem;
-  padding: 1rem 1.25rem;
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 0.75rem;
-  box-shadow:
-    0 0.25rem 0 rgba(7, 13, 31, 0.6),
-    0 0.75rem 1.25rem rgba(0, 0, 0, 0.35);
+  padding: 1rem;
+  background: var(--sb-surface);
+  border: 1px solid var(--sb-line);
+  border-radius: var(--bs-border-radius);
 }
 
 .card-value {
@@ -248,117 +232,186 @@ h3 {
 }
 
 .session-card {
-  border-left: 6px solid var(--amber);
+  border-left: 6px solid var(--sb-amber);
 }
 
 .balance-card {
-  padding: 1.5rem 1.25rem;
-  border-left: 6px solid var(--mint);
+  padding: 1.25rem 1rem;
+  border-left: 6px solid var(--sb-amber);
 }
 
 .balance-card .card-label {
-  text-transform: none;
-  letter-spacing: 0;
   font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .big {
   margin: 0.25rem 0 0;
-  font-size: 2.5rem;
+  font-size: 2.25rem;
   font-weight: 700;
   line-height: 1.1;
-  color: var(--amber-hover);
+  color: var(--sb-night);
 }
 
 .receipt {
-  border-left: 6px solid var(--mint);
+  background: var(--sb-mint-soft);
+  border-color: var(--sb-mint);
+  border-left: 6px solid var(--sb-mint);
 }
 
-/* Formulários */
-label {
-  display: block;
-  margin-bottom: 0.25rem;
-  font-weight: 600;
+.receipt .list-group {
+  --bs-list-group-bg: transparent;
 }
 
-form p {
-  margin: 0 0 1rem;
-}
-
-form p:last-child {
-  margin-bottom: 0;
-}
-
-input,
-select,
-button {
-  font: inherit;
-  min-height: 48px;
-  padding: 0.35rem 0.75rem;
-}
-
-input,
-select {
-  width: 100%;
-  color: #0b1530;
-  background: #ffffff;
-  border: 2px solid #ffffff;
-  border-radius: 0.5rem;
-}
-
-/* Botões: o principal é âmbar; os demais mudam de tom e de forma. */
-button {
+/* Botões: o primário é azul-noite; os demais usam contorno. */
+.btn {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  width: 100%;
-  font-weight: 700;
-  color: var(--on-amber);
-  background: var(--amber);
-  border: 2px solid var(--amber);
-  border-radius: 0.75rem;
-  box-shadow: 0 0.2rem 0 #8a5a00;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: var(--amber-hover);
-  border-color: var(--amber-hover);
-}
-
-button:active:not(:disabled) {
-  transform: translateY(0.1rem);
-  box-shadow: 0 0.1rem 0 #8a5a00;
+  gap: 0.5rem;
+  min-width: 48px;
+  min-height: 48px;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .btn-primary {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--sb-night);
+  --bs-btn-border-color: var(--sb-night);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--sb-night-hover);
+  --bs-btn-hover-border-color: var(--sb-night-hover);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--sb-night-active);
+  --bs-btn-active-border-color: var(--sb-night-active);
+  --bs-btn-disabled-color: #ffffff;
+  --bs-btn-disabled-bg: var(--sb-night);
+  --bs-btn-disabled-border-color: var(--sb-night);
   min-height: 52px;
   font-size: 1.125rem;
 }
 
-.btn-secondary {
-  color: var(--text);
-  background: var(--secondary);
-  border-color: var(--secondary-line);
-  box-shadow: 0 0.2rem 0 #0a1228;
+.btn-outline-primary {
+  --bs-btn-color: var(--sb-night);
+  --bs-btn-border-color: var(--sb-night);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--sb-night);
+  --bs-btn-hover-border-color: var(--sb-night);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--sb-night-active);
+  --bs-btn-active-border-color: var(--sb-night-active);
+  --bs-btn-disabled-color: var(--sb-night);
+  --bs-btn-disabled-border-color: var(--sb-night);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: #3a5bb0;
-  border-color: var(--secondary-line);
+.btn-outline-secondary {
+  --bs-btn-color: var(--sb-muted);
+  --bs-btn-border-color: var(--sb-muted);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--sb-muted);
+  --bs-btn-hover-border-color: var(--sb-muted);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #334155;
+  --bs-btn-active-border-color: #334155;
+  --bs-btn-disabled-color: var(--sb-muted);
+  --bs-btn-disabled-border-color: var(--sb-muted);
 }
 
 .btn-danger {
-  color: var(--danger-text);
-  background: var(--danger);
-  border-color: var(--danger-line);
-  box-shadow: 0 0.2rem 0 #0a1228;
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--sb-danger);
+  --bs-btn-border-color: var(--sb-danger);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--sb-danger-hover);
+  --bs-btn-hover-border-color: var(--sb-danger-hover);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--sb-danger-hover);
+  --bs-btn-active-border-color: var(--sb-danger-hover);
+  --bs-btn-disabled-bg: var(--sb-danger);
+  --bs-btn-disabled-border-color: var(--sb-danger);
 }
 
-.btn-danger:hover:not(:disabled) {
-  background: #6a2342;
-  border-color: var(--danger-line);
+.btn-outline-danger {
+  --bs-btn-color: var(--sb-danger);
+  --bs-btn-border-color: var(--sb-danger);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--sb-danger);
+  --bs-btn-hover-border-color: var(--sb-danger);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--sb-danger-hover);
+  --bs-btn-active-border-color: var(--sb-danger-hover);
+  --bs-btn-disabled-color: var(--sb-danger);
+  --bs-btn-disabled-border-color: var(--sb-danger);
+}
+
+/* Campos */
+.form-label {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.form-control,
+.form-select {
+  min-height: 48px;
+  color: var(--sb-text);
+  border-color: #7b8aa8;
+}
+
+/*
+  Anel de foco âmbar de 3 px (identidade Star Bank), entre dois halos
+  azul-noite de 2 px. O âmbar não tem 3:1 sobre os fundos claros, então os
+  halos garantem o contraste: âmbar contra azul-noite (cerca de 9:1) dos dois
+  lados e o halo externo contra fundo claro (cerca de 15:1). Sobre fundo
+  azul-noite, o âmbar continua a cerca de 9:1.
+  Camadas a partir da borda do controle: 0 a 2 px halo interno, 2 a 5 px
+  anel âmbar (outline com deslocamento de 2 px), 5 a 7 px halo externo.
+*/
+.btn:focus,
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--sb-amber) !important;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--sb-night),
+    0 0 0 7px var(--sb-night) !important;
+}
+
+.btn:not(:focus-visible):focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/*
+  Títulos recebem foco só por código (tabindex="-1", para leitores de tela
+  anunciarem a troca de tela). Sem contorno nem fundo ao clicar neles.
+*/
+.from-account {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Blocos de botões */
+.tile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .btn-tile {
@@ -367,127 +420,43 @@ button:active:not(:disabled) {
   min-height: 6rem;
   padding: 0.75rem;
   font-size: 1.0625rem;
-  color: var(--text);
-  background: var(--card);
-  border-color: var(--card-line);
-  border-top: 6px solid var(--amber);
-  box-shadow:
-    0 0.2rem 0 #0a1228,
-    0 0.75rem 1.25rem rgba(0, 0, 0, 0.3);
+  border-top: 6px solid var(--sb-amber);
 }
 
-.btn-tile .icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--amber);
+.btn-tile i {
+  font-size: 2rem;
+  line-height: 1;
 }
 
-.btn-tile:hover:not(:disabled) {
-  background: #2a4690;
-  border-color: var(--secondary-line);
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px #1a4fd6;
-}
-
-/*
-  Títulos e textos não interativos recebem foco só por código (tabindex="-1",
-  para leitores de tela anunciarem a troca de tela). Sem contorno, sombra nem
-  fundo: a pessoa não vê destaque ao clicar neles. O foco visível de botões,
-  campos e caixas de seleção continua nas regras acima.
-*/
-[tabindex="-1"]:focus,
-[tabindex="-1"]:focus-visible {
-  outline: none;
-  box-shadow: none;
-  background: transparent;
-}
-
-button:disabled,
-select:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Disposição dos blocos de botões */
-.menu-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.nav,
+.screen-nav,
 .actions {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
-.nav {
+.screen-nav {
   margin-top: 1.25rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--card-line);
+  border-top: 1px solid var(--sb-line);
 }
 
 .actions {
   margin-top: 1rem;
 }
 
-/* Listas */
-.plain-list {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
+.dialog-actions {
+  margin-top: 0;
 }
 
-.plain-list li {
-  margin-bottom: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 0.75rem;
-  box-shadow: 0 0.2rem 0 rgba(7, 13, 31, 0.6);
-}
-
-.plain-list li br {
-  display: none;
-}
-
-.plain-list li button {
-  margin-top: 0.5rem;
-}
-
-.detail-list li {
-  margin-bottom: 0;
-  padding: 0.5rem 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--card-line);
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.detail-list li:last-child {
-  border-bottom: 0;
-}
-
-.card .detail-list {
-  margin-bottom: 0;
-}
-
-/* Início: o que o caixa faz, em quatro blocos informativos */
-/* Cartões do início: 1 coluna até 480 px, 2 até 1024 px e 4 acima disso. */
+/* Início: o que o caixa faz */
 .features {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
 }
 
 .features li {
@@ -496,23 +465,78 @@ select:disabled {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-width: 8rem;
   min-height: 5.5rem;
-  margin: 0;
   padding: 0.75rem 0.5rem;
   font-weight: 600;
   text-align: center;
+  background: var(--sb-surface);
+  border: 1px solid var(--sb-line);
+  border-radius: var(--bs-border-radius);
 }
 
-/* Nenhuma palavra quebra no meio nos cartões e nos botões. */
-.features li,
-button {
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: manual;
+.features i {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--sb-night);
 }
 
-/* Valores rápidos: 2 colunas no celular e 4 a partir de 481 px. */
+.actions .btn + .btn {
+  margin-top: 0;
+}
+
+/* Listas: os li criados pelo JavaScript recebem o estilo do pai. */
+.list-group {
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.account-list,
+.history-list {
+  gap: 0.5rem;
+}
+
+.account-list > li,
+.history-list > li {
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 1px solid var(--sb-line);
+  border-radius: var(--bs-border-radius);
+}
+
+.account-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.account-list > li > br {
+  display: none;
+}
+
+.account-list > li > span {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.detail-list > li {
+  padding: 0.5rem 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sb-line);
+  border-radius: 0;
+}
+
+.detail-list > li:last-child {
+  border-bottom: 0;
+}
+
+.detail-list {
+  margin-bottom: 0;
+}
+
+/* Quantias rápidas: 2 colunas no celular e 4 a partir de 481 px. */
 .quick-amounts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -520,97 +544,83 @@ button {
   margin: 0 0 0.75rem;
 }
 
-/* "Limpar" numa linha própria, abaixo dos valores rápidos, centralizado. */
 .clear-row {
   display: flex;
   justify-content: center;
   margin: 0 0 1rem;
 }
 
-.clear-row button {
-  min-height: 48px;
-  min-width: 8rem;
+/* Etiqueta de conta encerrada */
+.closed-tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--sb-error-text);
+  background: var(--sb-error-bg);
+  border: 1px solid var(--sb-danger);
+  border-radius: 999px;
 }
 
-.start-create {
-  margin-top: 0.75rem;
-}
-
-.features .icon {
-  color: var(--amber);
-}
-
-/* Saldo disponível da origem, com botão de olho */
+/* Saldo disponível da origem, com botão de olho e texto visível */
 .source-balance {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "label eye"
-    "value value";
-  align-items: center;
-  gap: 0.25rem 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  background: var(--screen-bottom);
-  border: 1px solid var(--card-line);
-  border-left: 6px solid var(--mint);
-  border-radius: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--sb-line);
+  border-left: 6px solid var(--sb-amber);
+  border-radius: var(--bs-border-radius);
 }
 
 .source-balance .card-label {
-  grid-area: label;
-  align-self: center;
-  display: block;
   margin: 0;
-  white-space: nowrap;
-  overflow-wrap: normal;
 }
 
 .source-balance-value {
-  grid-area: value;
-  overflow-wrap: normal;
-  word-break: normal;
   min-width: 0;
   margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--amber-hover);
-}
-
-.source-balance .btn-eye {
-  grid-area: eye;
-  align-self: center;
-  justify-self: end;
+  color: var(--sb-night);
 }
 
 .btn-eye {
-  flex-shrink: 0;
-  min-width: 48px;
-  width: 48px;
-  height: 48px;
-  padding: 0;
+  justify-self: start;
+  margin-top: 0.25rem;
 }
 
 .btn-eye[aria-pressed="true"] {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
+  color: var(--sb-night);
+  background: var(--sb-amber-soft);
+  border-color: var(--sb-night);
 }
 
-/* Popup de saldo insuficiente */
+/* Popups em forma de cartão */
 .alert-dialog {
-  width: min(24rem, calc(100% - 2rem));
-  padding: 1.5rem;
+  width: min(24rem, calc(100% - 1.5rem));
+  padding: 0;
   text-align: center;
-  color: var(--text);
-  background: var(--card);
-  border: 2px solid var(--card-line);
-  border-radius: 1rem;
-  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.6);
+  color: var(--sb-text);
+  background: transparent;
+  border: 0;
+  overflow: visible;
 }
 
 .alert-dialog::backdrop {
-  background: rgba(7, 13, 31, 0.75);
+  background: rgba(15, 31, 74, 0.7);
+}
+
+.alert-dialog .card {
+  border: 1px solid var(--sb-line);
+  box-shadow: 0 1.5rem 3rem rgba(15, 31, 74, 0.35);
+}
+
+.alert-dialog .card-body {
+  padding: 1.5rem 1rem;
 }
 
 .alert-icon {
@@ -620,37 +630,52 @@ button {
   width: 3.5rem;
   height: 3.5rem;
   margin: 0 auto 0.75rem;
-  color: var(--amber);
-  border: 3px solid var(--amber);
+  font-size: 1.75rem;
+  color: var(--sb-night);
+  background: var(--sb-amber-soft);
+  border: 3px solid var(--sb-amber);
   border-radius: 50%;
-}
-
-.alert-icon svg {
-  width: 2rem;
-  height: 2rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
 }
 
 .alert-dialog h2 {
   display: block;
   margin: 0 0 0.5rem;
   padding: 0;
-  border: 0;
   font-size: 1.25rem;
+  border: 0;
 }
 
 .alert-dialog p {
   margin: 0 0 1.25rem;
-  text-decoration: none;
 }
 
-/* Erros aparecem no popup; aqui ficam só sucessos e avisos. */
+/* Mensagens: sucesso em verde-menta, erro em rosa, avisos em neutro. */
 .message {
   min-height: 1.5em;
   font-weight: 600;
+}
+
+.message:not(:empty) {
+  padding: 0.6rem 0.9rem;
+  color: var(--sb-text);
+  background: #e6ecf8;
+  border-left: 6px solid var(--sb-night);
+  border-radius: 0.5rem;
+}
+
+#transfer-message:not(:empty),
+#create-message:not(:empty),
+#close-message:not(:empty),
+#accounts-notice:not(:empty) {
+  color: var(--sb-on-mint);
+  background: var(--sb-mint-soft);
+  border-left-color: var(--sb-mint);
+}
+
+.message.error:not(:empty) {
+  color: var(--sb-error-text);
+  background: var(--sb-error-bg);
+  border-left-color: var(--sb-danger);
 }
 
 /* Rodapé discreto */
@@ -661,29 +686,7 @@ button {
 
 .atm-footer small {
   font-size: 0.8125rem;
-  color: var(--footer-text);
-}
-
-@media (min-width: 40rem) {
-  .atm {
-    padding: 1.5rem;
-  }
-
-  .atm-screen {
-    padding: 1.75rem;
-  }
-
-  .menu-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .nav {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .actions {
-    grid-template-columns: 1fr 1fr;
-  }
+  color: var(--sb-muted);
 }
 
 @media (min-width: 481px) {
@@ -696,9 +699,32 @@ button {
   }
 }
 
-@media (min-width: 1025px) {
-  .atm {
-    max-width: 56rem;
+@media (min-width: 576px) {
+  body {
+    padding: 1.25rem;
+  }
+
+  .screen-card > .card-body {
+    padding: 1.5rem;
+  }
+
+  .tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .screen-nav,
+  .actions:not(.dialog-actions) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .actions:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 992px) {
+  .tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .features {
@@ -707,7 +733,7 @@ button {
 }
 
 /* Celular: só a etapa atual aparece por extenso; os nomes das outras ficam para leitores de tela. */
-@media (max-width: 39.99rem) {
+@media (max-width: 575.98px) {
   .steps {
     justify-content: flex-start;
   }
@@ -721,12 +747,8 @@ button {
     white-space: nowrap;
   }
 
-  .atm-header {
-    padding: 0.75rem;
-  }
-
   h1 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
   }
 
   .big {
@@ -734,37 +756,13 @@ button {
   }
 }
 
-/* Até 400 px: paddings horizontais menores para o cartão de saldo caber. */
-@media (max-width: 400px) {
-  .atm {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-
-  .atm-screen {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-
-  .card {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-
-  /* O rótulo ganha a linha toda; valor e botão de olho dividem a de baixo. */
-  .source-balance {
-    grid-template-areas:
-      "label label"
-      "value eye";
-    column-gap: 0.5rem;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-}
-
-/* Até 360 px: valor um pouco menor. */
-@media (max-width: 360px) {
-  .source-balance-value {
-    font-size: 1.2rem;
+/* Movimento reduzido: sem transições nem animações. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -11,6 +11,9 @@ export type ErrorCode =
   | "SAME_ACCOUNT"
   | "INSUFFICIENT_BALANCE"
   | "BALANCE_LIMIT_EXCEEDED"
+  | "BALANCE_NOT_ZERO"
+  | "ACCOUNT_ALREADY_CLOSED"
+  | "ACCOUNT_CLOSED"
   | "INTERNAL_ERROR";
 
 /** Tabela de código para status HTTP (contrato C1). */
@@ -27,6 +30,9 @@ export const HTTP_STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   SAME_ACCOUNT: 422,
   INSUFFICIENT_BALANCE: 422,
   BALANCE_LIMIT_EXCEEDED: 422,
+  BALANCE_NOT_ZERO: 422,
+  ACCOUNT_ALREADY_CLOSED: 409,
+  ACCOUNT_CLOSED: 422,
   INTERNAL_ERROR: 500,
 };
 

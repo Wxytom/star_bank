@@ -3,15 +3,23 @@
 // Todo texto vindo da API entra na página só por textContent, new Option ou setAttribute.
 
 import { accountLabels } from "./account-labels.js";
+import {
+  activeAccounts,
+  closeScreenState,
+  displayLabel,
+  isClosed,
+  sessionMenu,
+} from "./account-status.js";
 import { addToAmountText } from "./amount-input.js";
 import { receiptLines, statementLine } from "./atm-format.js";
 import { request } from "./api-client.js";
 import { formatCents, parseReaisToCents } from "./money.js";
 import { errorDialogFor } from "./error-dialogs.js";
-import { destinationAccounts } from "./transfer-accounts.js";
+import { transferDestinations } from "./transfer-accounts.js";
 import { createTransferAttempts } from "./transfer-attempt.js";
 
 const MSG_ACCOUNTS_FIRST = "Carregue as contas primeiro";
+const MSG_NO_DESTINATION = "Não há outra conta ativa para receber";
 const MSG_NOT_FOUND = "Conta não encontrada";
 const MSG_NEW_BALANCE_UNAVAILABLE = "Novo saldo indisponível no momento";
 const MSG_SOURCE_BALANCE_UNAVAILABLE = "Saldo indisponível no momento";
@@ -53,6 +61,8 @@ const balanceValue = $("balance-value");
 const balanceRetry = $("balance-retry");
 const sourceBalanceValue = $("source-balance-value");
 const sourceBalanceToggle = $("source-balance-toggle");
+const sourceBalanceToggleText = $("source-balance-toggle-text");
+const sourceBalanceToggleIcon = $("source-balance-toggle-icon");
 const amountClear = $("amount-clear");
 const insufficientDialog = $("insufficient-dialog");
 const insufficientClose = $("insufficient-close");
@@ -61,6 +71,19 @@ const insufficientTitle = $("insufficient-title");
 const startCreate = $("start-create");
 const createHome = $("create-home");
 const accountsNotice = $("accounts-notice");
+const startClose = $("start-close");
+const closeForm = $("close-form");
+const closeSelect = $("close-account");
+const closeBalance = $("close-balance");
+const closeEmpty = $("close-empty");
+const closeSubmit = $("close-submit");
+const closeMessage = $("close-message");
+const closeHome = $("close-home");
+const closeConfirmDialog = $("close-confirm-dialog");
+const closeConfirmText = $("close-confirm-text");
+const closeConfirmOk = $("close-confirm-ok");
+const closeConfirmCancel = $("close-confirm-cancel");
+const menuClosedNote = $("menu-closed-note");
 
 // Cenário de erro (FR8.5) para cada código da API em "Confirmar"; os outros viram E8.
 const TRANSFER_ERROR_SCENARIOS = {
@@ -68,6 +91,7 @@ const TRANSFER_ERROR_SCENARIOS = {
   SAME_ACCOUNT: "E5",
   ACCOUNT_NOT_FOUND: "E6",
   BALANCE_LIMIT_EXCEEDED: "E7",
+  ACCOUNT_CLOSED: "E21",
 };
 
 // Chave de foco de errorDialogFor para o elemento que recebe o foco ao fechar o popup.
@@ -81,6 +105,8 @@ const FOCUS_TARGETS = {
   "retry-accounts": () => accountsRetry,
   "retry-balance": () => balanceRetry,
   "retry-history": () => historyRetry,
+  "close-submit": () => closeSubmit,
+  "close-account": () => closeSelect,
   "menu-balance": () =>
     document.querySelector('#screen-balance [data-nav="menu"]'),
 };
@@ -93,6 +119,7 @@ const SCREENS = [
   "transfer",
   "history",
   "create",
+  "close",
 ];
 
 const attempts = createTransferAttempts();
@@ -108,6 +135,8 @@ let chosenFrom = "";
 let chosenTo = "";
 let creating = false;
 let transferring = false;
+let closing = false;
+let pendingClose = null; // conta em confirmação de encerramento
 let sessionAccount = null; // { id, name }, só em memória
 let pendingTransfer = null; // dados em revisão
 let sourceBalanceVisible = false;
@@ -131,13 +160,48 @@ function isVisible(screen) {
 }
 
 // Rótulo visível de uma conta: nunca mostra o id.
+// Conta encerrada ganha " (encerrada)" (FR4.2, FR6.1).
 function labelOf(id) {
-  return labels.get(id) ?? MSG_NOT_FOUND;
+  const base = labels.get(id);
+  if (base === undefined) return MSG_NOT_FOUND;
+  return displayLabel(
+    base,
+    accounts.find((account) => account.id === id),
+  );
 }
 
 // Rótulo da conta da sessão; se a lista não carregou, cai no nome já conhecido.
 function sessionLabel(account) {
-  return labels.get(account.id) ?? account.name;
+  const base = labels.get(account.id) ?? account.name;
+  return displayLabel(
+    base,
+    accounts.find((item) => item.id === account.id),
+  );
+}
+
+// FR6.2: a conta da sessão está encerrada segundo a última lista carregada.
+function sessionIsClosed() {
+  return (
+    sessionAccount !== null &&
+    isClosed(accounts.find((account) => account.id === sessionAccount.id))
+  );
+}
+
+// FR6.2: sessão com conta encerrada só tem saldo e extrato.
+function updateMenuMode() {
+  const closed = sessionIsClosed();
+  const visible = sessionMenu(
+    sessionAccount === null
+      ? undefined
+      : accounts.find((account) => account.id === sessionAccount.id),
+  );
+  for (const key of ["balance", "transfer", "history", "create", "close"]) {
+    $(`menu-${key}`).hidden = !visible.includes(key);
+  }
+  menuClosedNote.hidden = !closed;
+  if (sessionAccount !== null) {
+    menuAccount.textContent = `Conta: ${sessionLabel(sessionAccount)}`;
+  }
 }
 
 function isAccount(item) {
@@ -198,6 +262,7 @@ const STEP_BY_SCREEN = {
   transfer: "operation",
   history: "operation",
   create: "operation",
+  close: "operation",
 };
 
 function setStep(step) {
@@ -218,6 +283,7 @@ function showScreen(name) {
   accountsNotice.hidden = true;
   accountsNotice.textContent = "";
   if (name === "create") updateCreateNav();
+  if (name === "close") updateCloseNav();
   const title = $(`screen-${name}`).querySelector("[tabindex='-1']");
   if (title !== null) title.focus();
 }
@@ -230,12 +296,20 @@ function updateCreateNav() {
   createHome.hidden = hasSession;
 }
 
+// Sem sessão, a tela "Encerrar conta" oferece só "Voltar ao início".
+function updateCloseNav() {
+  const hasSession = sessionAccount !== null;
+  $("close-menu-back").hidden = !hasSession;
+  $("close-end-button").hidden = !hasSession;
+  closeHome.hidden = hasSession;
+}
+
 function showMenu() {
   if (sessionAccount === null) {
     showScreen("start");
     return;
   }
-  menuAccount.textContent = `Conta: ${sessionLabel(sessionAccount)}`;
+  updateMenuMode();
   showScreen("menu");
 }
 
@@ -257,6 +331,8 @@ function endSession() {
   showMessage(transferMessage, "", false);
   createResult.hidden = true;
   clearChildren(createResult);
+  chosenClose = "";
+  showMessage(closeMessage, "", false);
   clearChildren(reviewLines);
   clearChildren(receiptList);
   showTransferView("form");
@@ -276,17 +352,17 @@ function endSession() {
 
 // Enquanto uma criação ou transferência está em andamento, a pessoa não sai da tela.
 function updateBusy() {
-  const busy = transferring || creating;
+  const busy = transferring || creating || closing;
   for (const button of document.querySelectorAll("[data-nav]")) {
     button.disabled = busy;
   }
   createHome.disabled = busy;
+  closeHome.disabled = busy;
 }
 
 // ---------- Transferência: estado dos controles ----------
 
 function updateTransferControls() {
-  fromSelect.disabled = !accountsReady;
   toSelect.disabled = !accountsReady;
   transferSubmit.disabled = !accountsReady || transferring;
   transferConfirm.disabled = transferring;
@@ -308,15 +384,30 @@ function fillSelect(select, chosen, options) {
 }
 
 function renderSelects() {
+  // FR6.3: só contas ativas nas caixas de origem e de destino.
+  const active = activeAccounts(accounts);
   if (accountsReady) {
-    const ids = new Set(accounts.map((account) => account.id));
+    const ids = new Set(active.map((account) => account.id));
     if (!ids.has(chosenFrom)) chosenFrom = "";
     if (!ids.has(chosenTo)) chosenTo = "";
   }
   // FR5.1: a origem não aparece entre as opções de destino.
   if (chosenTo !== "" && chosenTo === chosenFrom) chosenTo = "";
-  fillSelect(fromSelect, chosenFrom, accounts);
-  fillSelect(toSelect, chosenTo, destinationAccounts(accounts, chosenFrom));
+  // FR6.1: a origem é só texto, sempre a conta da sessão.
+  fromSelect.textContent = !accountsReady
+    ? MSG_ACCOUNTS_FIRST
+    : chosenFrom === ""
+      ? ""
+      : labelOf(chosenFrom);
+  const destinations = transferDestinations(active, chosenFrom);
+  if (accountsReady && destinations.length === 0) {
+    // FR6.4: sem outra conta ativa, só esta opção, com valor vazio.
+    clearChildren(toSelect);
+    toSelect.append(new Option(MSG_NO_DESTINATION, ""));
+    chosenTo = "";
+  } else {
+    fillSelect(toSelect, chosenTo, destinations);
+  }
   updateTransferControls();
   renderSourceBalance();
 }
@@ -343,6 +434,12 @@ function renderSourceBalance() {
     "aria-pressed",
     sourceBalanceVisible ? "true" : "false",
   );
+  sourceBalanceToggleText.textContent = sourceBalanceVisible
+    ? "Ocultar saldo"
+    : "Mostrar saldo";
+  sourceBalanceToggleIcon.className = sourceBalanceVisible
+    ? "bi bi-eye-slash"
+    : "bi bi-eye";
 }
 
 sourceBalanceToggle.addEventListener("click", () => {
@@ -350,11 +447,6 @@ sourceBalanceToggle.addEventListener("click", () => {
   renderSourceBalance();
 });
 
-fromSelect.addEventListener("change", () => {
-  chosenFrom = fromSelect.value;
-  if (chosenTo === chosenFrom) chosenTo = "";
-  renderSelects();
-});
 toSelect.addEventListener("change", () => {
   chosenTo = toSelect.value;
 });
@@ -373,9 +465,16 @@ function renderAccountsList() {
 
     const text = document.createElement("span");
     text.textContent = labelOf(account.id);
+    if (isClosed(account)) {
+      const tag = document.createElement("span");
+      tag.className = "closed-tag";
+      tag.textContent = "Encerrada";
+      text.append(" ", tag);
+    }
 
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "btn btn-outline-primary";
     button.textContent = "Usar esta conta";
     button.setAttribute("aria-label", `Usar a conta de ${labelOf(account.id)}`);
     button.setAttribute("data-testid", `use-account-${index + 1}`);
@@ -424,6 +523,7 @@ async function loadAccounts() {
   clearChildren(accountsList);
   accountsStatus.textContent = "Carregando contas…";
   renderSelects();
+  renderCloseSelect();
   renderBalance();
 
   const result = await request("GET", "/accounts");
@@ -453,7 +553,9 @@ async function loadAccounts() {
     accountsRetry.hidden = false;
   }
   renderSelects();
+  renderCloseSelect();
   renderBalance();
+  if (isVisible("menu")) updateMenuMode();
 
   // E14 e E16: só com a escolha de conta ou o saldo na tela; em segundo plano, sem popup.
   if (
@@ -639,7 +741,7 @@ transferForm.addEventListener("submit", (event) => {
   if (transferring || !accountsReady) return;
   showMessage(transferMessage, "", false);
 
-  const fromAccountId = fromSelect.value;
+  const fromAccountId = chosenFrom;
   const toAccountId = toSelect.value;
   if (fromAccountId === "" || toAccountId === "") {
     showErrorDialog(errorDialogFor("E1", { fromEmpty: fromAccountId === "" }));
@@ -688,6 +790,7 @@ transferConfirm.addEventListener("click", async () => {
   updateTransferControls();
   let focusTarget = transferConfirm;
   try {
+    // FR6.6: a origem fixa na conta da sessão é só regra da interface. A API não tem autenticação nesta versão e aceita qualquer fromAccountId numa chamada direta.
     const result = await request("POST", "/transfers", {
       body: { fromAccountId, toAccountId, amountCents },
       idempotencyKey,
@@ -718,8 +821,8 @@ transferConfirm.addEventListener("click", async () => {
     } else if (result.kind === "api-error") {
       attempts.markDefinitive();
       const scenario = TRANSFER_ERROR_SCENARIOS[result.code] ?? "E8";
-      // E6: a lista recarrega antes do popup, para o foco cair numa caixa já pronta.
-      if (scenario === "E6") await loadAccounts();
+      // E6 e E21: a lista recarrega antes do popup, para o foco cair numa caixa já pronta.
+      if (scenario === "E6" || scenario === "E21") await loadAccounts();
       showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }), {
         backToForm: true,
       });
@@ -817,6 +920,171 @@ $("transfer-again").addEventListener("click", () => {
   openTransfer();
 });
 
+// ---------- Encerrar conta ----------
+
+let chosenClose = "";
+
+// FR5.2: só contas ativas e o saldo da conta escolhida.
+function renderCloseSelect() {
+  clearChildren(closeSelect);
+  if (!accountsReady) {
+    closeSelect.append(new Option(MSG_ACCOUNTS_FIRST, ""));
+    closeSelect.disabled = true;
+    closeSubmit.disabled = true;
+    closeBalance.textContent = "";
+    closeEmpty.hidden = true;
+    return;
+  }
+  const active = activeAccounts(accounts);
+  // FR5.6: sem conta ativa, estado vazio e nada a escolher nem a encerrar.
+  if (closeScreenState(accounts).empty) {
+    chosenClose = "";
+    closeSelect.disabled = true;
+    closeSubmit.disabled = true;
+    closeBalance.textContent = "";
+    closeEmpty.hidden = false;
+    return;
+  }
+  closeEmpty.hidden = true;
+  if (!active.some((account) => account.id === chosenClose)) chosenClose = "";
+  closeSelect.append(new Option("Escolha uma conta", ""));
+  for (const account of active) {
+    closeSelect.append(new Option(labelOf(account.id), account.id));
+  }
+  closeSelect.value = chosenClose;
+  closeSelect.disabled = closing;
+  closeSubmit.disabled = closing;
+  const chosen = active.find((account) => account.id === chosenClose);
+  closeBalance.textContent =
+    chosen === undefined ? "" : `Saldo: ${formatCents(chosen.balanceCents)}`;
+}
+
+closeSelect.addEventListener("change", () => {
+  chosenClose = closeSelect.value;
+  showMessage(closeMessage, "", false);
+  renderCloseSelect();
+});
+
+function openClose() {
+  showMessage(closeMessage, "", false);
+  // FR5.1: com sessão ativa, a conta da sessão já vem escolhida.
+  chosenClose =
+    sessionAccount !== null && !sessionIsClosed() ? sessionAccount.id : "";
+  showScreen("close");
+  if (accountsReady) {
+    renderCloseSelect();
+  } else {
+    renderCloseSelect();
+    loadAccounts();
+  }
+}
+
+closeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (closing || !accountsReady) return;
+  showMessage(closeMessage, "", false);
+
+  const account = activeAccounts(accounts).find(
+    (item) => item.id === closeSelect.value,
+  );
+  if (account === undefined) {
+    showErrorDialog(
+      errorDialogFor("E19", {
+        apiMessage: "Escolha a conta que será encerrada.",
+        focus: "close-account",
+      }),
+    );
+    return;
+  }
+  // FR5.3: saldo diferente de zero nunca chega à API.
+  if (account.balanceCents !== 0) {
+    showErrorDialog(errorDialogFor("E17"));
+    return;
+  }
+
+  pendingClose = account;
+  closeConfirmText.textContent = `Encerrar a conta ${labelOf(account.id)}? Ela não poderá mais enviar nem receber transferências. O extrato continua disponível.`;
+  closeConfirmDialog.showModal();
+  closeConfirmCancel.focus();
+});
+
+closeConfirmCancel.addEventListener("click", () => {
+  pendingClose = null;
+  closeConfirmDialog.close();
+});
+
+// Esc fecha a confirmação sem enviar nada.
+closeConfirmDialog.addEventListener("cancel", () => {
+  pendingClose = null;
+});
+
+// FR5.5: Tab e Shift+Tab ficam dentro da confirmação.
+closeConfirmDialog.addEventListener("keydown", (event) => {
+  if (event.key !== "Tab") return;
+  const focusable = [...closeConfirmDialog.querySelectorAll("button")].filter(
+    (element) => !element.disabled,
+  );
+  if (focusable.length === 0) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
+// Ao fechar (Confirmar, Cancelar ou Esc), o foco volta ao botão "Encerrar".
+closeConfirmDialog.addEventListener("close", () => {
+  if (!insufficientDialog.open) closeSubmit.focus();
+});
+
+closeConfirmOk.addEventListener("click", async () => {
+  if (closing || pendingClose === null) return;
+  const account = pendingClose;
+  pendingClose = null;
+  closing = true;
+  closeConfirmDialog.close();
+  updateBusy();
+  closeSubmit.disabled = true;
+  closeSelect.disabled = true;
+  const name = labelOf(account.id);
+  try {
+    const result = await request(
+      "POST",
+      `/accounts/${encodeURIComponent(account.id)}/close`,
+    );
+    if (result.kind === "success") {
+      chosenClose = "";
+      showMessage(closeMessage, `Conta encerrada: ${name}.`, false);
+      closing = false;
+      await loadAccounts();
+    } else if (result.kind === "api-error") {
+      closing = false;
+      const scenario =
+        result.code === "BALANCE_NOT_ZERO"
+          ? "E17"
+          : result.code === "ACCOUNT_ALREADY_CLOSED"
+            ? "E18"
+            : "E19";
+      showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }));
+      await loadAccounts();
+    } else {
+      closing = false;
+      showErrorDialog(errorDialogFor("E20"));
+      await loadAccounts();
+    }
+  } finally {
+    closing = false;
+    updateBusy();
+    renderCloseSelect();
+    if (!insufficientDialog.open) closeSubmit.focus();
+  }
+});
+
 // ---------- Navegação ----------
 
 $("start-button").addEventListener("click", () => {
@@ -832,6 +1100,15 @@ function openCreate() {
 }
 
 startCreate.addEventListener("click", openCreate);
+
+startClose.addEventListener("click", openClose);
+
+$("menu-close").addEventListener("click", openClose);
+
+closeHome.addEventListener("click", () => {
+  if (closing) return;
+  showScreen("start");
+});
 
 createHome.addEventListener("click", () => {
   if (creating) return;
@@ -859,7 +1136,7 @@ $("menu-create").addEventListener("click", openCreate);
 
 for (const button of document.querySelectorAll("[data-nav]")) {
   button.addEventListener("click", () => {
-    if (transferring || creating) return;
+    if (transferring || creating || closing) return;
     const target = button.getAttribute("data-nav");
     if (target === "end") {
       endSession();

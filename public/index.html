@@ -4,12 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Caixa eletrônico Star Bank</title>
+    <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css" />
+    <link
+      rel="stylesheet"
+      href="vendor/bootstrap-icons/bootstrap-icons.min.css"
+    />
     <link rel="stylesheet" href="styles.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
-    <!-- Símbolos reutilizados: estrela geométrica da marca e ícones simples. -->
+    <!-- Símbolo reutilizado: estrela geométrica da marca. -->
     <svg class="sprite" aria-hidden="true" focusable="false">
       <symbol id="star-mark" viewBox="0 0 100 100">
         <polygon points="50,50 50,6 39.42,35.44" fill="#ffd166" />
@@ -22,32 +27,6 @@
         <polygon points="50,50 24.14,85.6 32.88,55.56" fill="#f59e0b" />
         <polygon points="50,50 8.15,36.4 32.88,55.56" fill="#ffd166" />
         <polygon points="50,50 8.15,36.4 39.42,35.44" fill="#f59e0b" />
-      </symbol>
-      <symbol id="i-balance" viewBox="0 0 24 24">
-        <rect x="3" y="6" width="18" height="13" rx="3" />
-        <path d="M3 10h18" />
-        <circle cx="16.5" cy="14.5" r="1" />
-      </symbol>
-      <symbol id="i-transfer" viewBox="0 0 24 24">
-        <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
-      </symbol>
-      <symbol id="i-history" viewBox="0 0 24 24">
-        <rect x="5" y="3" width="14" height="18" rx="2" />
-        <path d="M9 8h6M9 12h6M9 16h4" />
-      </symbol>
-      <symbol id="i-create" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v8M8 12h8" />
-      </symbol>
-      <symbol id="i-back" viewBox="0 0 24 24">
-        <path d="M19 12H5M11 6l-6 6 6 6" />
-      </symbol>
-      <symbol id="i-eye" viewBox="0 0 24 24">
-        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-        <circle cx="12" cy="12" r="3" />
-      </symbol>
-      <symbol id="i-end" viewBox="0 0 24 24">
-        <path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0" />
       </symbol>
     </svg>
 
@@ -96,476 +75,635 @@
 
       <main class="atm-screen">
         <!-- Início -->
-        <section id="screen-start" aria-labelledby="start-title">
-          <p class="eyebrow">Bem-vindo</p>
-          <h1 id="start-title" tabindex="-1">Caixa eletrônico Star Bank</h1>
-          <p class="lead">Escolha uma conta e faça suas operações.</p>
-          <ul class="features plain-list">
-            <li>
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-balance" />
-              </svg>
-              Saldo
-            </li>
-            <li>
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-transfer" />
-              </svg>
-              Transferência
-            </li>
-            <li>
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-history" />
-              </svg>
-              Extrato
-            </li>
-            <li>
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-create" />
-              </svg>
-              Nova conta
-            </li>
-          </ul>
-          <button
-            type="button"
-            id="start-button"
-            class="btn-primary"
-            data-testid="start"
-          >
-            Iniciar
-          </button>
-          <button
-            type="button"
-            id="start-create"
-            class="btn-secondary start-create"
-            data-testid="start-create"
-          >
-            Criar conta
-          </button>
+        <section
+          id="screen-start"
+          class="card screen-card"
+          aria-labelledby="start-title"
+        >
+          <div class="card-body">
+            <p class="eyebrow">Bem-vindo</p>
+            <h1 id="start-title" tabindex="-1">Caixa eletrônico Star Bank</h1>
+            <p class="lead">Escolha uma conta e faça suas operações.</p>
+            <ul class="features">
+              <li>
+                <i class="bi bi-wallet2" aria-hidden="true"></i>
+                <span>Saldo</span>
+              </li>
+              <li>
+                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                <span>Transferência</span>
+              </li>
+              <li>
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span>Extrato</span>
+              </li>
+              <li>
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Nova conta</span>
+              </li>
+            </ul>
+            <div class="actions">
+              <button
+                type="button"
+                id="start-button"
+                class="btn btn-primary"
+                data-testid="start"
+              >
+                Iniciar
+              </button>
+              <button
+                type="button"
+                id="start-create"
+                class="btn btn-outline-primary"
+                data-testid="start-create"
+              >
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Criar conta</span>
+              </button>
+              <button
+                type="button"
+                id="start-close"
+                class="btn btn-outline-primary"
+                data-testid="start-close"
+              >
+                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                <span>Encerrar conta</span>
+              </button>
+            </div>
+          </div>
         </section>
 
         <!-- Escolha da conta -->
-        <section id="screen-accounts" aria-labelledby="accounts-title" hidden>
-          <h2 id="accounts-title" tabindex="-1">Escolha a conta</h2>
-          <p id="accounts-notice" class="message" role="status" hidden></p>
-          <p id="accounts-status" class="status" aria-live="polite"></p>
-          <button
-            type="button"
-            id="accounts-retry"
-            class="btn-primary"
-            data-testid="accounts-retry"
-            hidden
-          >
-            Tentar de novo
-          </button>
-          <ul id="accounts-list" class="plain-list"></ul>
+        <section
+          id="screen-accounts"
+          class="card screen-card"
+          aria-labelledby="accounts-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="accounts-title" tabindex="-1">Escolha a conta</h2>
+            <p id="accounts-notice" class="message" role="status" hidden></p>
+            <p id="accounts-status" class="status" aria-live="polite"></p>
+            <button
+              type="button"
+              id="accounts-retry"
+              class="btn btn-primary"
+              data-testid="accounts-retry"
+              hidden
+            >
+              Tentar de novo
+            </button>
+            <ul id="accounts-list" class="list-group account-list"></ul>
+          </div>
         </section>
 
         <!-- Menu -->
-        <section id="screen-menu" aria-labelledby="menu-title" hidden>
-          <h2 id="menu-title" tabindex="-1">Menu</h2>
-          <div class="card session-card">
-            <span class="card-label">Conta da sessão</span>
-            <p id="menu-account" class="card-value"></p>
-          </div>
-          <div class="menu-grid">
-            <button
-              type="button"
-              id="menu-balance"
-              class="btn-tile"
-              data-testid="menu-balance"
+        <section
+          id="screen-menu"
+          class="card screen-card"
+          aria-labelledby="menu-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="menu-title" tabindex="-1">Menu</h2>
+            <div class="panel session-card">
+              <span class="card-label">Conta da sessão</span>
+              <p id="menu-account" class="card-value"></p>
+            </div>
+            <div class="tile-grid">
+              <button
+                type="button"
+                id="menu-balance"
+                class="btn btn-outline-primary btn-tile"
+                data-testid="menu-balance"
+              >
+                <i class="bi bi-wallet2" aria-hidden="true"></i>
+                <span>Consultar saldo</span>
+              </button>
+              <button
+                type="button"
+                id="menu-transfer"
+                class="btn btn-outline-primary btn-tile"
+                data-testid="menu-transfer"
+              >
+                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                <span>Fazer transferência</span>
+              </button>
+              <button
+                type="button"
+                id="menu-history"
+                class="btn btn-outline-primary btn-tile"
+                data-testid="menu-history"
+              >
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span>Ver extrato</span>
+              </button>
+              <button
+                type="button"
+                id="menu-create"
+                class="btn btn-outline-primary btn-tile"
+                data-testid="menu-create"
+              >
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Criar conta fictícia</span>
+              </button>
+              <button
+                type="button"
+                id="menu-close"
+                class="btn btn-outline-primary btn-tile"
+                data-testid="menu-close"
+              >
+                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                <span>Encerrar conta</span>
+              </button>
+            </div>
+            <p
+              id="menu-closed-note"
+              class="message"
+              data-testid="menu-closed-note"
+              hidden
             >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-balance" />
-              </svg>
-              <span>Consultar saldo</span>
-            </button>
-            <button
-              type="button"
-              id="menu-transfer"
-              class="btn-tile"
-              data-testid="menu-transfer"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-transfer" />
-              </svg>
-              <span>Fazer transferência</span>
-            </button>
-            <button
-              type="button"
-              id="menu-history"
-              class="btn-tile"
-              data-testid="menu-history"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-history" />
-              </svg>
-              <span>Ver extrato</span>
-            </button>
-            <button
-              type="button"
-              id="menu-create"
-              class="btn-tile"
-              data-testid="menu-create"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-create" />
-              </svg>
-              <span>Criar conta fictícia</span>
-            </button>
-          </div>
-          <div class="nav">
-            <button
-              type="button"
-              class="btn-danger"
-              data-nav="end"
-              data-testid="menu-end"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-end" />
-              </svg>
-              <span>Encerrar sessão</span>
-            </button>
+              Conta encerrada: só consulta de saldo e extrato.
+            </p>
+            <div class="screen-nav">
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="menu-end"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- Saldo -->
-        <section id="screen-balance" aria-labelledby="balance-title" hidden>
-          <h2 id="balance-title" tabindex="-1">Saldo</h2>
-          <div class="card balance-card">
-            <p id="balance-status" class="card-label" aria-live="polite"></p>
-            <p id="balance-value" class="big"></p>
-          </div>
-          <button
-            type="button"
-            id="balance-retry"
-            class="btn-primary"
-            data-testid="balance-retry"
-            hidden
-          >
-            Tentar de novo
-          </button>
-          <div class="nav">
+        <section
+          id="screen-balance"
+          class="card screen-card"
+          aria-labelledby="balance-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="balance-title" tabindex="-1">Saldo</h2>
+            <div class="panel balance-card">
+              <p id="balance-status" class="card-label" aria-live="polite"></p>
+              <p id="balance-value" class="big"></p>
+            </div>
             <button
               type="button"
-              class="btn-secondary"
-              data-nav="menu"
-              data-testid="balance-menu"
+              id="balance-retry"
+              class="btn btn-primary"
+              data-testid="balance-retry"
+              hidden
             >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-back" />
-              </svg>
-              <span>Voltar ao menu</span>
+              Tentar de novo
             </button>
-            <button
-              type="button"
-              class="btn-danger"
-              data-nav="end"
-              data-testid="balance-end"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-end" />
-              </svg>
-              <span>Encerrar sessão</span>
-            </button>
+            <div class="screen-nav">
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-nav="menu"
+                data-testid="balance-menu"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao menu</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="balance-end"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- Transferência -->
-        <section id="screen-transfer" aria-labelledby="transfer-title" hidden>
-          <h2 id="transfer-title" tabindex="-1">Transferência</h2>
+        <section
+          id="screen-transfer"
+          class="card screen-card"
+          aria-labelledby="transfer-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="transfer-title" tabindex="-1">Transferência</h2>
 
-          <form id="transfer-form" class="card" novalidate>
-            <p>
-              <label for="from-account">Conta de origem</label>
-              <select id="from-account" name="fromAccountId"></select>
-            </p>
-            <div class="source-balance">
-              <span class="card-label">Saldo disponível</span>
-              <p id="source-balance-value" class="source-balance-value">
-                R$ ••••••
-              </p>
+            <form id="transfer-form" class="panel" novalidate>
+              <div class="mb-3">
+                <span class="form-label" id="from-account-label"
+                  >Conta de origem</span
+                >
+                <p
+                  id="from-account"
+                  class="from-account"
+                  tabindex="-1"
+                  aria-labelledby="from-account-label"
+                ></p>
+                <p id="from-account-help" class="form-text">
+                  Para usar outra conta de origem, encerre a sessão e entre na
+                  conta desejada.
+                </p>
+              </div>
+              <div class="source-balance">
+                <span class="card-label">Saldo disponível</span>
+                <p id="source-balance-value" class="source-balance-value">
+                  R$ ••••••
+                </p>
+                <button
+                  type="button"
+                  id="source-balance-toggle"
+                  class="btn btn-outline-secondary btn-eye"
+                  aria-controls="source-balance-value"
+                  aria-label="Mostrar saldo"
+                  aria-pressed="false"
+                  data-testid="source-balance-toggle"
+                >
+                  <i
+                    id="source-balance-toggle-icon"
+                    class="bi bi-eye"
+                    aria-hidden="true"
+                  ></i>
+                  <span id="source-balance-toggle-text">Mostrar saldo</span>
+                </button>
+              </div>
+              <div class="mb-3">
+                <label for="to-account" class="form-label"
+                  >Conta de destino</label
+                >
+                <select
+                  id="to-account"
+                  name="toAccountId"
+                  class="form-select"
+                ></select>
+              </div>
+              <div class="mb-3">
+                <label for="amount" class="form-label"
+                  >Valor em reais (por exemplo 25,00)</label
+                >
+                <input
+                  id="amount"
+                  name="amount"
+                  type="text"
+                  class="form-control"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+              </div>
+              <div
+                class="quick-amounts"
+                role="group"
+                aria-label="Valores rápidos"
+              >
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-quick-amount="10,00"
+                  data-testid="quick-amount-10"
+                >
+                  R$ 10
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-quick-amount="20,00"
+                  data-testid="quick-amount-20"
+                >
+                  R$ 20
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-quick-amount="50,00"
+                  data-testid="quick-amount-50"
+                >
+                  R$ 50
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-quick-amount="100,00"
+                  data-testid="quick-amount-100"
+                >
+                  R$ 100
+                </button>
+              </div>
+              <div class="clear-row">
+                <button
+                  type="button"
+                  id="amount-clear"
+                  class="btn btn-outline-secondary"
+                  data-testid="amount-clear"
+                >
+                  Limpar
+                </button>
+              </div>
+              <div class="actions">
+                <button
+                  type="submit"
+                  id="transfer-submit"
+                  class="btn btn-primary"
+                  data-testid="transfer-review"
+                >
+                  Revisar
+                </button>
+              </div>
+            </form>
+
+            <div id="transfer-review" class="panel" hidden>
+              <h3 id="review-title" tabindex="-1">Revise a transferência</h3>
+              <ul
+                id="review-lines"
+                class="list-group list-group-flush detail-list"
+              ></ul>
+              <div class="actions">
+                <button
+                  type="button"
+                  id="transfer-confirm"
+                  class="btn btn-primary"
+                  data-testid="transfer-confirm"
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  id="transfer-cancel"
+                  class="btn btn-outline-secondary"
+                  data-testid="transfer-cancel"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+
+            <div id="transfer-receipt" class="panel receipt" hidden>
+              <h3 id="receipt-title" tabindex="-1">Comprovante</h3>
+              <ul
+                id="receipt-lines"
+                class="list-group list-group-flush detail-list"
+              ></ul>
+              <div class="actions">
+                <button
+                  type="button"
+                  id="transfer-again"
+                  class="btn btn-primary"
+                  data-testid="transfer-again"
+                >
+                  Nova transferência
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  data-nav="history"
+                  data-testid="receipt-history"
+                >
+                  <i class="bi bi-receipt" aria-hidden="true"></i>
+                  <span>Ver extrato</span>
+                </button>
+              </div>
+            </div>
+
+            <p id="transfer-message" class="message" aria-live="polite"></p>
+
+            <div class="screen-nav">
               <button
                 type="button"
-                id="source-balance-toggle"
-                class="btn-secondary btn-eye"
-                aria-controls="source-balance-value"
-                aria-label="Mostrar saldo"
-                aria-pressed="false"
-                data-testid="source-balance-toggle"
+                class="btn btn-outline-primary"
+                data-nav="menu"
+                data-testid="transfer-menu"
               >
-                <svg class="icon" aria-hidden="true" focusable="false">
-                  <use href="#i-eye" />
-                </svg>
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao menu</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="transfer-end"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
               </button>
             </div>
-            <p>
-              <label for="to-account">Conta de destino</label>
-              <select id="to-account" name="toAccountId"></select>
-            </p>
-            <p>
-              <label for="amount">Valor em reais (por exemplo 25,00)</label>
-              <input
-                id="amount"
-                name="amount"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-            </p>
-            <div
-              class="quick-amounts"
-              role="group"
-              aria-label="Valores rápidos"
-            >
-              <button
-                type="button"
-                class="btn-secondary"
-                data-quick-amount="10,00"
-                data-testid="quick-amount-10"
-              >
-                R$ 10
-              </button>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-quick-amount="20,00"
-                data-testid="quick-amount-20"
-              >
-                R$ 20
-              </button>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-quick-amount="50,00"
-                data-testid="quick-amount-50"
-              >
-                R$ 50
-              </button>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-quick-amount="100,00"
-                data-testid="quick-amount-100"
-              >
-                R$ 100
-              </button>
-            </div>
-            <div class="clear-row">
-              <button
-                type="button"
-                id="amount-clear"
-                class="btn-secondary"
-                data-testid="amount-clear"
-              >
-                Limpar
-              </button>
-            </div>
-            <p>
-              <button
-                type="submit"
-                id="transfer-submit"
-                class="btn-primary"
-                data-testid="transfer-review"
-              >
-                Revisar
-              </button>
-            </p>
-          </form>
-
-          <div id="transfer-review" class="card" hidden>
-            <h3 id="review-title" tabindex="-1">Revise a transferência</h3>
-            <ul id="review-lines" class="plain-list detail-list"></ul>
-            <div class="actions">
-              <button
-                type="button"
-                id="transfer-confirm"
-                class="btn-primary"
-                data-testid="transfer-confirm"
-              >
-                Confirmar
-              </button>
-              <button
-                type="button"
-                id="transfer-cancel"
-                class="btn-secondary"
-                data-testid="transfer-cancel"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-
-          <div id="transfer-receipt" class="card receipt" hidden>
-            <h3 id="receipt-title" tabindex="-1">Comprovante</h3>
-            <ul id="receipt-lines" class="plain-list detail-list"></ul>
-            <div class="actions">
-              <button
-                type="button"
-                id="transfer-again"
-                class="btn-primary"
-                data-testid="transfer-again"
-              >
-                Nova transferência
-              </button>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-nav="history"
-                data-testid="receipt-history"
-              >
-                <svg class="icon" aria-hidden="true" focusable="false">
-                  <use href="#i-history" />
-                </svg>
-                <span>Ver extrato</span>
-              </button>
-            </div>
-          </div>
-
-          <p id="transfer-message" class="message" aria-live="polite"></p>
-
-          <div class="nav">
-            <button
-              type="button"
-              class="btn-secondary"
-              data-nav="menu"
-              data-testid="transfer-menu"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-back" />
-              </svg>
-              <span>Voltar ao menu</span>
-            </button>
-            <button
-              type="button"
-              class="btn-danger"
-              data-nav="end"
-              data-testid="transfer-end"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-end" />
-              </svg>
-              <span>Encerrar sessão</span>
-            </button>
           </div>
         </section>
 
         <!-- Extrato -->
-        <section id="screen-history" aria-labelledby="history-title" hidden>
-          <h2 id="history-title" tabindex="-1">Extrato</h2>
-          <p id="history-account" class="card-label"></p>
-          <p id="history-status" class="status" aria-live="polite"></p>
-          <button
-            type="button"
-            id="history-retry"
-            class="btn-primary"
-            data-testid="history-retry"
-            hidden
-          >
-            Tentar de novo
-          </button>
-          <ul id="history-list" class="plain-list"></ul>
-          <div class="nav">
+        <section
+          id="screen-history"
+          class="card screen-card"
+          aria-labelledby="history-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="history-title" tabindex="-1">Extrato</h2>
+            <p id="history-account" class="card-label"></p>
+            <p id="history-status" class="status" aria-live="polite"></p>
             <button
               type="button"
-              class="btn-secondary"
-              data-nav="menu"
-              data-testid="history-menu"
+              id="history-retry"
+              class="btn btn-primary"
+              data-testid="history-retry"
+              hidden
             >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-back" />
-              </svg>
-              <span>Voltar ao menu</span>
+              Tentar de novo
             </button>
-            <button
-              type="button"
-              class="btn-danger"
-              data-nav="end"
-              data-testid="history-end"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-end" />
-              </svg>
-              <span>Encerrar sessão</span>
-            </button>
+            <ul id="history-list" class="list-group history-list"></ul>
+            <div class="screen-nav">
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-nav="menu"
+                data-testid="history-menu"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao menu</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="history-end"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- Criar conta -->
-        <section id="screen-create" aria-labelledby="create-title" hidden>
-          <h2 id="create-title" tabindex="-1">Criar conta fictícia</h2>
-          <form id="create-form" class="card" novalidate>
-            <p>
-              <label for="holder-name">Nome do titular</label>
-              <input
-                id="holder-name"
-                name="holderName"
-                type="text"
-                autocomplete="off"
-              />
-            </p>
-            <p>
-              <label for="initial-balance"
-                >Saldo inicial em reais (por exemplo 123,45)</label
-              >
-              <input
-                id="initial-balance"
-                name="initialBalance"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-              />
-            </p>
-            <p>
-              <button
-                type="submit"
-                id="create-submit"
-                class="btn-primary"
-                data-testid="create-submit"
-              >
-                Criar conta
-              </button>
-            </p>
-          </form>
-          <p id="create-message" class="message" aria-live="polite"></p>
-          <ul id="create-result" class="plain-list detail-list" hidden></ul>
-          <div class="nav">
-            <button
-              type="button"
-              id="create-home"
-              class="btn-secondary"
-              data-testid="create-home"
+        <section
+          id="screen-create"
+          class="card screen-card"
+          aria-labelledby="create-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="create-title" tabindex="-1">Criar conta fictícia</h2>
+            <form id="create-form" class="panel" novalidate>
+              <div class="mb-3">
+                <label for="holder-name" class="form-label"
+                  >Nome do titular</label
+                >
+                <input
+                  id="holder-name"
+                  name="holderName"
+                  type="text"
+                  class="form-control"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="mb-3">
+                <label for="initial-balance" class="form-label"
+                  >Saldo inicial em reais (por exemplo 123,45)</label
+                >
+                <input
+                  id="initial-balance"
+                  name="initialBalance"
+                  type="text"
+                  class="form-control"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="actions">
+                <button
+                  type="submit"
+                  id="create-submit"
+                  class="btn btn-primary"
+                  data-testid="create-submit"
+                >
+                  Criar conta
+                </button>
+              </div>
+            </form>
+            <p id="create-message" class="message" aria-live="polite"></p>
+            <ul
+              id="create-result"
+              class="list-group list-group-flush detail-list"
               hidden
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-back" />
-              </svg>
-              <span>Voltar ao início</span>
-            </button>
-            <button
-              type="button"
-              class="btn-secondary"
-              data-nav="menu"
-              data-testid="create-menu"
-              id="create-menu-back"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-back" />
-              </svg>
-              <span>Voltar ao menu</span>
-            </button>
-            <button
-              type="button"
-              class="btn-danger"
-              data-nav="end"
-              data-testid="create-end"
-              id="create-end-button"
-            >
-              <svg class="icon" aria-hidden="true" focusable="false">
-                <use href="#i-end" />
-              </svg>
-              <span>Encerrar sessão</span>
-            </button>
+            ></ul>
+            <div class="screen-nav">
+              <button
+                type="button"
+                id="create-home"
+                class="btn btn-outline-primary"
+                data-testid="create-home"
+                hidden
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao início</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-nav="menu"
+                data-testid="create-menu"
+                id="create-menu-back"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao menu</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="create-end"
+                id="create-end-button"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Encerrar conta -->
+        <section
+          id="screen-close"
+          class="card screen-card"
+          aria-labelledby="close-title"
+          hidden
+        >
+          <div class="card-body">
+            <h2 id="close-title" tabindex="-1">Encerrar conta</h2>
+            <form id="close-form" class="panel" novalidate>
+              <div class="mb-3">
+                <label for="close-account" class="form-label"
+                  >Conta a encerrar</label
+                >
+                <select
+                  id="close-account"
+                  name="accountId"
+                  class="form-select"
+                  data-testid="close-account"
+                ></select>
+              </div>
+              <p id="close-balance" class="status" aria-live="polite"></p>
+              <p
+                id="close-empty"
+                class="message"
+                role="status"
+                data-testid="close-empty"
+                hidden
+              >
+                Não há contas ativas para encerrar.
+              </p>
+              <div class="actions">
+                <button
+                  type="submit"
+                  id="close-submit"
+                  class="btn btn-danger"
+                  data-testid="close-submit"
+                >
+                  Encerrar
+                </button>
+              </div>
+            </form>
+            <p
+              id="close-message"
+              class="message"
+              role="status"
+              data-testid="close-message"
+            ></p>
+            <div class="screen-nav">
+              <button
+                type="button"
+                id="close-home"
+                class="btn btn-outline-primary"
+                data-testid="close-home"
+                hidden
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao início</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-nav="menu"
+                data-testid="close-menu"
+                id="close-menu-back"
+              >
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao menu</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-nav="end"
+                data-testid="close-end"
+                id="close-end-button"
+              >
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                <span>Encerrar sessão</span>
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -582,21 +720,64 @@
       aria-labelledby="insufficient-title"
       aria-describedby="insufficient-text"
     >
-      <div class="alert-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">
-          <path d="M12 6v8M12 17.5v.5" />
-        </svg>
+      <div class="card">
+        <div class="card-body">
+          <div class="alert-icon" aria-hidden="true">
+            <i class="bi bi-exclamation-lg"></i>
+          </div>
+          <h2 id="insufficient-title">Não foi possível transferir</h2>
+          <p id="insufficient-text">Saldo insuficiente na conta de origem.</p>
+          <div class="actions dialog-actions">
+            <button
+              type="button"
+              id="insufficient-close"
+              class="btn btn-primary"
+              data-testid="insufficient-close"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
       </div>
-      <h2 id="insufficient-title">Não foi possível transferir</h2>
-      <p id="insufficient-text">Saldo insuficiente na conta de origem.</p>
-      <button
-        type="button"
-        id="insufficient-close"
-        class="btn-primary"
-        data-testid="insufficient-close"
-      >
-        Fechar
-      </button>
+    </dialog>
+
+    <dialog
+      id="close-confirm-dialog"
+      class="alert-dialog"
+      role="alertdialog"
+      aria-labelledby="close-confirm-title"
+      aria-describedby="close-confirm-text"
+    >
+      <div class="card">
+        <div class="card-body">
+          <div class="alert-icon" aria-hidden="true">
+            <i class="bi bi-exclamation-lg"></i>
+          </div>
+          <h2 id="close-confirm-title">Encerrar a conta?</h2>
+          <p id="close-confirm-text">
+            Ela não poderá mais enviar nem receber transferências. O extrato
+            continua disponível.
+          </p>
+          <div class="actions dialog-actions">
+            <button
+              type="button"
+              id="close-confirm-ok"
+              class="btn btn-danger"
+              data-testid="close-confirm-ok"
+            >
+              Confirmar encerramento
+            </button>
+            <button
+              type="button"
+              id="close-confirm-cancel"
+              class="btn btn-outline-secondary"
+              data-testid="close-confirm-cancel"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
     </dialog>
   </body>
 </html>

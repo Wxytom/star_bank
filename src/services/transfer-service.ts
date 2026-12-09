@@ -80,6 +80,18 @@ export function transfer(input: TransferInput): Transfer {
       "A conta de destino não foi encontrada.",
     );
   }
+  if (from.status === "closed") {
+    throw new DomainError(
+      "ACCOUNT_CLOSED",
+      "A conta de origem está encerrada.",
+    );
+  }
+  if (to.status === "closed") {
+    throw new DomainError(
+      "ACCOUNT_CLOSED",
+      "A conta de destino está encerrada.",
+    );
+  }
   if (fromId === toId) {
     throw new DomainError(
       "SAME_ACCOUNT",

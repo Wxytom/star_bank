@@ -14,6 +14,11 @@ describe("errorDialogFor", () => {
       errorDialogFor("E1", { fromEmpty: true }).message,
       "Escolha a conta de origem e a de destino.",
     );
+    // FR6.4: só o destino faltando, com a origem fixa na sessão.
+    assert.equal(
+      errorDialogFor("E1", { fromEmpty: false }).message,
+      "Escolha uma conta de destino.",
+    );
   });
 
   it("E2, E3 e E10: mensagem de valor sem INVALID_AMOUNT", () => {

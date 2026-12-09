@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { DomainError } from "../errors/domain-error.js";
+import { closeAccount } from "./account-closing-service.js";
 import {
   addAccount,
   findAccountById,
@@ -129,5 +130,21 @@ describe("transfer-service", () => {
     );
     assert.equal(code, "BALANCE_LIMIT_EXCEEDED");
     assert.equal(balance(ANA), 100000);
+  });
+
+  it("recusa a transferência para conta encerrada e não muda saldos", () => {
+    closeAccount(CARLA);
+    const code = codeOf(() =>
+      transfer({
+        idempotencyKey: "k1",
+        fromAccountId: ANA,
+        toAccountId: CARLA,
+        amountCents: 100,
+      }),
+    );
+    assert.equal(code, "ACCOUNT_CLOSED");
+    assert.equal(balance(ANA), 100000);
+    assert.equal(balance(CARLA), 0);
+    assert.equal(listTransfers().length, 0);
   });
 });

@@ -106,6 +106,52 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/InternalError"
+  /accounts/{id}/close:
+    post:
+      operationId: closeAccount
+      summary: Encerra uma conta com saldo zero (encerramento lógico)
+      description: >
+        Sem corpo (um corpo enviado é ignorado). A conta não é apagada: passa a
+        status closed, com closedAt na data do servidor. Ordem das verificações,
+        devolvendo o erro da primeira que falhar: 1 id é UUID (INVALID_ID);
+        2 conta existe (ACCOUNT_NOT_FOUND); 3 conta ainda não encerrada
+        (ACCOUNT_ALREADY_CLOSED); 4 saldo igual a zero (BALANCE_NOT_ZERO).
+        O extrato e o saldo de uma conta encerrada continuam disponíveis.
+      parameters:
+        - $ref: "#/components/parameters/AccountId"
+      responses:
+        "200":
+          description: Conta encerrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: INVALID_ID (id não é um UUID)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ACCOUNT_ALREADY_CLOSED (a conta já está encerrada)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: BALANCE_NOT_ZERO (a conta tem saldo diferente de zero)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /accounts/{id}/transfers:
     get:
       operationId: listAccountTransfers
@@ -212,7 +258,9 @@ paths:
                 $ref: "#/components/schemas/Error"
         "422":
           description: >
-            SAME_ACCOUNT (origem igual ao destino); INSUFFICIENT_BALANCE (saldo da
+            ACCOUNT_CLOSED (passo 5, depois de achar as duas contas e antes de
+            SAME_ACCOUNT: origem ou destino encerrado); SAME_ACCOUNT (origem
+            igual ao destino); INSUFFICIENT_BALANCE (saldo da
             origem menor que o valor); BALANCE_LIMIT_EXCEEDED (saldo do destino
             passaria de 9007199254740991).
           content:
@@ -280,7 +328,7 @@ components:
     Account:
       type: object
       additionalProperties: false
-      required: [id, holderName, balanceCents, createdAt]
+      required: [id, holderName, balanceCents, createdAt, status, closedAt]
       properties:
         id:
           type: string
@@ -296,6 +344,15 @@ components:
           type: string
           format: date-time
           description: Instante em UTC no formato ISO 8601
+        status:
+          type: string
+          enum: [active, closed]
+          description: active enquanto a conta está em uso; closed depois do encerramento
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Instante do encerramento em UTC (ISO 8601); null enquanto a conta está ativa
     AccountList:
       type: object
       required: [items]
@@ -385,6 +442,9 @@ components:
             - SAME_ACCOUNT
             - INSUFFICIENT_BALANCE
             - BALANCE_LIMIT_EXCEEDED
+            - BALANCE_NOT_ZERO
+            - ACCOUNT_ALREADY_CLOSED
+            - ACCOUNT_CLOSED
             - INTERNAL_ERROR
   responses:
     RouteNotFound:

@@ -69,11 +69,16 @@ A especificação completa (corpos, respostas e códigos de erro de cada operaç
 | `POST /accounts`               | Cria uma conta fictícia (`holderName`, `initialBalanceCents`) | 201     |
 | `GET /accounts/{id}`           | Consulta uma conta com o saldo atual                          | 200     |
 | `GET /accounts/{id}/transfers` | Lista as transferências de uma conta, como origem ou destino  | 200     |
+| `POST /accounts/{id}/close`    | Encerra a conta (só com saldo zero); sem corpo                | 200     |
 | `GET /transfers`               | Lista todas as transferências concluídas                      | 200     |
 | `POST /transfers`              | Faz uma transferência; exige o cabeçalho `Idempotency-Key`    | 201     |
 | `GET /transfers/{id}`          | Busca uma transferência pelo id                               | 200     |
 
 As listas vêm como `{ "items": [ ... ] }`, da mais recente para a mais antiga nas transferências.
+
+Toda conta tem os campos `status` (`"active"` ou `"closed"`) e `closedAt` (data do encerramento em ISO 8601 UTC, ou `null` enquanto a conta está ativa). O encerramento é lógico: a conta não é apagada, e o saldo e o extrato dela continuam disponíveis.
+
+**Encerrar conta:** `POST /accounts/{id}/close` só funciona com saldo igual a zero (senão, `422` `BALANCE_NOT_ZERO`) e uma conta já encerrada recebe `409` `ACCOUNT_ALREADY_CLOSED`. Uma conta encerrada não pode ser origem nem destino de transferência (`422` `ACCOUNT_CLOSED`), mas o reenvio idempotente de uma transferência já concluída continua devolvendo a resposta original.
 
 Todo erro tem o formato `{ "error": "mensagem", "code": "CODIGO" }`. Os códigos principais:
 
@@ -91,6 +96,9 @@ Todo erro tem o formato `{ "error": "mensagem", "code": "CODIGO" }`. Os códigos
 | `SAME_ACCOUNT`             | 422    | origem e destino são a mesma conta                       |
 | `INSUFFICIENT_BALANCE`     | 422    | saldo da origem menor que o valor                        |
 | `BALANCE_LIMIT_EXCEEDED`   | 422    | o saldo do destino passaria de 9007199254740991 centavos |
+| `BALANCE_NOT_ZERO`         | 422    | encerrar uma conta com saldo diferente de zero           |
+| `ACCOUNT_ALREADY_CLOSED`   | 409    | encerrar uma conta que já está encerrada                 |
+| `ACCOUNT_CLOSED`           | 422    | transferência com origem ou destino encerrado            |
 | `INTERNAL_ERROR`           | 500    | falha inesperada, sem detalhes internos na resposta      |
 
 ## Exemplos de curl
@@ -125,7 +133,9 @@ Esperado: status `200`, e `items` com três contas, em ordem: Ana Souza (`balanc
       "id": "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e01",
       "holderName": "Ana Souza",
       "balanceCents": 100000,
-      "createdAt": "2026-01-01T00:00:00.000Z"
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "status": "active",
+      "closedAt": null
     },
     "..."
   ]
@@ -280,6 +290,43 @@ Esperado: status `422` e o corpo:
 ```
 
 Nada muda: os saldos continuam **Ana 97500**, **Bruno 52500**, **Carla 0**, e a recusa não aparece nas listas de transferências.
+
+### 9. Encerrar uma conta
+
+Ana ainda tem saldo, então não pode ser encerrada. Este passo não muda nada.
+
+```bash
+# Bash
+curl -s -i -X POST http://127.0.0.1:3000/accounts/3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e01/close
+```
+
+```powershell
+# PowerShell
+curl.exe -s -i -X POST http://127.0.0.1:3000/accounts/3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e01/close
+```
+
+Esperado: status `422` e o corpo:
+
+```json
+{
+  "error": "A conta só pode ser encerrada com saldo zero. Transfira o saldo antes de encerrar.",
+  "code": "BALANCE_NOT_ZERO"
+}
+```
+
+Para encerrar com sucesso, crie uma conta com saldo inicial `0` (como no passo 3, com `"initialBalanceCents":0`) e use o `id` dela no lugar de `<id da conta>`. As contas de exemplo ficam como estão para não atrapalhar o roteiro de idempotência abaixo.
+
+```bash
+# Bash
+curl -s -i -X POST http://127.0.0.1:3000/accounts/<id da conta>/close
+```
+
+```powershell
+# PowerShell
+curl.exe -s -i -X POST http://127.0.0.1:3000/accounts/<id da conta>/close
+```
+
+Esperado: status `200` e a conta com `"status": "closed"` e `closedAt` preenchido. Repetir o mesmo pedido devolve `409` com `ACCOUNT_ALREADY_CLOSED`, e uma transferência para essa conta devolve `422` com `ACCOUNT_CLOSED`.
 
 ## Idempotência
 

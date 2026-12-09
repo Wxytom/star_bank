@@ -38,6 +38,8 @@ export function createAccount(input: CreateAccountInput): Account {
     // Somar 0 troca -0 por 0, para nunca guardar -0.
     balanceCents: balance + 0,
     createdAt: new Date().toISOString(),
+    status: "active",
+    closedAt: null,
   };
   addAccount(account);
   return account;

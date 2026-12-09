@@ -35,8 +35,15 @@ export function listAccounts(): readonly Account[] {
 }
 
 /** Só guarda a conta já criada e validada por U2 (contrato C4). */
-export function addAccount(account: Account): void {
-  accounts.set(normalizeId(account.id), account);
+export function addAccount(
+  account: Omit<Account, "status" | "closedAt"> &
+    Partial<Pick<Account, "status" | "closedAt">>,
+): void {
+  accounts.set(normalizeId(account.id), {
+    ...account,
+    status: account.status ?? "active",
+    closedAt: account.closedAt ?? null,
+  });
 }
 
 // Helpers internos: usados só pelo serviço de transferências, que já fez
@@ -49,6 +56,15 @@ export function debit(id: string, amountCents: number): void {
     ...account,
     balanceCents: account.balanceCents - amountCents,
   });
+}
+
+/** Marca a conta como encerrada; só o serviço de encerramento chama (FR2.5). */
+export function markClosed(id: string, closedAt: string): Account | undefined {
+  const account = findAccountById(id);
+  if (!account) return undefined;
+  const closed: Account = { ...account, status: "closed", closedAt };
+  accounts.set(normalizeId(id), closed);
+  return closed;
 }
 
 export function credit(id: string, amountCents: number): void {
