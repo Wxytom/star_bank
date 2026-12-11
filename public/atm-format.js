@@ -4,7 +4,7 @@
 import { formatCents } from "./money.js";
 
 /**
- * FR5.5: linhas do comprovante de uma transferência concluída.
+ * FR6.4: linhas do comprovante de uma transferência concluída.
  */
 export function receiptLines({ amountCents, fromLabel, toLabel, dateText }) {
   return [
@@ -16,11 +16,11 @@ export function receiptLines({ amountCents, fromLabel, toLabel, dateText }) {
 }
 
 /**
- * FR6.1: uma linha do extrato, vista da conta indicada.
- * "Enviada para" quando a conta é a origem; senão, "Recebida de".
+ * FR7.2: uma linha do extrato, vista da conta da sessão.
+ * "Enviada para" quando a conta é a origem (direction "sent"); senão, "Recebida de".
  */
-export function statementLine({ transfer, accountId, otherLabel, dateText }) {
-  const sent = transfer.fromAccountId === accountId;
-  const direction = sent ? "Enviada para" : "Recebida de";
+export function statementLine({ transfer, otherLabel, dateText }) {
+  const direction =
+    transfer.direction === "sent" ? "Enviada para" : "Recebida de";
   return `${direction} ${otherLabel}: ${formatCents(transfer.amountCents)} em ${dateText}`;
 }

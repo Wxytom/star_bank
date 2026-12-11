@@ -77,10 +77,55 @@ export function parseIdParam(value: string): string {
   return normalizeId(value);
 }
 
+const MAX_ERROR_NAME_LENGTH = 50;
+const MAX_STACK_FRAMES = 10;
+// Formatos aceitos de linha de pilha: "at nome (arquivo:linha:coluna)" e "at arquivo:linha:coluna".
+const FRAME_WITH_NAME = /^at [^\s()][^()]* \([^()]+:\d+:\d+\)$/;
+const FRAME_WITHOUT_NAME = /^at [^()\s][^()]*:\d+:\d+$/;
+
+/** Até 10 linhas `at ...` de formato aceito, sem a mensagem do erro. */
+function safeFrames(error: Error): string[] {
+  const stack = typeof error.stack === "string" ? error.stack : "";
+  const message = typeof error.message === "string" ? error.message : "";
+  // A mensagem pode ter várias linhas e texto que imita uma linha de pilha:
+  // só vale o que vem depois dela.
+  const messageAt = message === "" ? -1 : stack.indexOf(message);
+  const rest =
+    messageAt >= 0
+      ? stack.slice(messageAt + message.length)
+      : stack.slice(stack.indexOf("\n") + 1);
+  const frames: string[] = [];
+  for (const line of rest.split("\n")) {
+    const trimmed = line.trim();
+    if (FRAME_WITH_NAME.test(trimmed) || FRAME_WITHOUT_NAME.test(trimmed)) {
+      frames.push(trimmed);
+      if (frames.length === MAX_STACK_FRAMES) break;
+    }
+  }
+  return frames;
+}
+
+/**
+ * Registra um erro inesperado numa única linha de campos fechados (NFR5,
+ * security-design.md seção 4): `code`, `name` e `frames`. Nunca a mensagem, a
+ * `cause`, o corpo, os cabeçalhos nem a URL.
+ */
+export function logInternalError(error: unknown): void {
+  const isError = error instanceof Error;
+  const name =
+    isError && typeof error.name === "string"
+      ? error.name.slice(0, MAX_ERROR_NAME_LENGTH)
+      : "unknown";
+  const frames = isError ? safeFrames(error) : [];
+  console.error(
+    `Erro interno ${JSON.stringify({ code: "INTERNAL_ERROR", name, frames })}`,
+  );
+}
+
 /**
  * Erro de domínio vira o status da tabela de erros e o corpo { error, code }.
- * Qualquer outro erro vira 500 INTERNAL_ERROR sem detalhes internos, e a causa
- * vai para console.error (FR5.5, NFR8.2).
+ * Qualquer outro erro vira 500 INTERNAL_ERROR sem detalhes internos, e só o
+ * nome e as linhas de pilha vão para console.error (FR5.5, NFR5).
  */
 export function toHttpError(error: unknown): HttpErrorResponse {
   if (error instanceof DomainError) {
@@ -89,9 +134,7 @@ export function toHttpError(error: unknown): HttpErrorResponse {
       body: { error: error.message, code: error.code },
     };
   }
-  const detail =
-    error instanceof Error ? (error.stack ?? error.message) : String(error);
-  console.error(`INTERNAL_ERROR ${detail}`);
+  logInternalError(error);
   return {
     status: 500,
     body: { error: "Erro interno do servidor.", code: "INTERNAL_ERROR" },
@@ -111,7 +154,7 @@ export function jsonBody(): RequestHandler {
     limit: BODY_LIMIT,
     type: "application/json",
   });
-  return (req, res, next) => {
+  return function readJsonBody(req, res, next) {
     if (!req.is("application/json")) {
       next(new DomainError("INVALID_JSON", INVALID_JSON_MESSAGE));
       return;

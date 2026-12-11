@@ -2,6 +2,14 @@
 // Função pura: sem página e sem rede.
 
 /**
+ * Rótulo de uma conta pelo nome e pelo número, sem UUID: "Ana (conta 12345678)".
+ * Serve ao menu, à revisão, ao comprovante e ao extrato (FR6.4, FR7.1, FR7.2).
+ */
+export function accountLine({ holderName, accountNumber }) {
+  return `${holderName} (conta ${accountNumber})`;
+}
+
+/**
  * NFR8: devolve um Map de id para rótulo. Titulares com nome único ficam só
  * com o nome; quando dois ou mais têm o mesmo nome, o rótulo ganha
  * "Conta 1", "Conta 2"... na ordem da lista recebida.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { accountLabels } from "../../public/account-labels.js";
+import { accountLabels, accountLine } from "../../public/account-labels.js";
 
 const ANA = { id: "11111111-1111-4111-8111-111111111111", holderName: "Ana" };
 const BRUNO = {
@@ -9,6 +9,15 @@ const BRUNO = {
   holderName: "Bruno",
 };
 const ANA_2 = { id: "33333333-3333-4333-8333-333333333333", holderName: "Ana" };
+
+describe("accountLine", () => {
+  it("mostra o nome e o número da conta, sem UUID", () => {
+    assert.equal(
+      accountLine({ holderName: "Ana", accountNumber: "04815162" }),
+      "Ana (conta 04815162)",
+    );
+  });
+});
 
 describe("accountLabels", () => {
   it("deixa só o nome quando os nomes são únicos", () => {

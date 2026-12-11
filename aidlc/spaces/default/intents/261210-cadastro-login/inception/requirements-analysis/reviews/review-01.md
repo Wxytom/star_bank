@@ -1,0 +1,24 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-10T13:07:50Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR7.4 | O texto diz que as rotas públicas `GET /accounts`, `GET /transfers`, `GET /accounts/{id}`, `GET /accounts/{id}/transfers` e `POST /accounts/{id}/close` "deixam de existir ou passam a responder só pela conta da sessão". Duas saídas diferentes ficam abertas e o QA não sabe qual testar. A decisão foi adiada para Contract Design. | Antes de aprovar, escolha uma saída (por exemplo, remover as rotas por UUID e manter só rotas da sessão), ou confirme que Contract Design decide e que o critério de teste de NFR3 vale para a escolhida. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR4.1, FR4.4, NFR2 | Não está dito se um segundo login na mesma conta (outra aba ou navegador) mantém a primeira sessão ativa ou a encerra. "Vários dispositivos por conta" está fora do escopo, mas o comportamento esperado não está registrado. Também não há teto para o número de sessões na memória. | Registrar como suposição se várias sessões simultâneas por conta são permitidas. Se forem, registrar que o crescimento da memória é risco aceito. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR6.3, FR6.7 | A busca de destino distingue "não encontrado" de "encerrado". Qualquer pessoa autenticada pode testar números de 8 dígitos e descobrir quais existem, quais estão encerradas e o nome do titular. O pedido exige a confirmação pelo nome do titular, então a busca em si é inevitável. Sem limite de tentativas (A11), a enumeração fica livre. É um risco aceitável numa simulação local com dados fictícios, mas não está dito. | Acrescentar uma suposição que registre a enumeração por usuário autenticado como risco aceito. Alternativa: usar a mesma mensagem para "não encontrado" e "encerrado". | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR7.3 | O encerramento de conta passa a depender só da sessão, sem pedir a senha de novo. Quem usa um navegador já logado pode encerrar a conta com um clique e a confirmação existente. Mantém o comportamento aprovado e o pedido não exige reautenticação. | Confirmar que não se exige a senha no encerramento, e registrar isso como suposição. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR3.3, A3 | A verificação de hash simulada está descrita só para "número inexistente". A mesma resposta 401 vale para "formato inválido" (por exemplo, um número com menos de 8 dígitos). Se esse caso sair antes do hash, o tempo de resposta o distingue. A3 já admite que a proteção é simples. | Dizer que o caminho do formato inválido também executa a verificação simulada, ou aceitar a diferença de tempo em A3. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261210-cadastro-login/inception/requirements-analysis/requirements.md > FR9.4, NFR3, NFR6 | O pedido manda incluir testes e verificações manuais para cadastro, login, logout, autorização, encerramento e transferência. Os requisitos trazem "Verificação:" em vários itens, mas não há uma lista única do que se verifica. Logout e expiração da sessão (FR4.3, FR4.4) não têm verificação descrita. A atualização das mensagens de erro, pedida na descrição, também não aparece em FR9. | Acrescentar uma verificação manual ou unitária para logout e expiração (com relógio simulado), e incluir a revisão das mensagens de erro em FR9. | New |
+
+### Summary
+
+Os requisitos cobrem as regras do pedido: início vazio e dados em memória, cadastro com número de 8 dígitos e agência `000-1`, senha de 14 caracteres alfanuméricos, mensagem de login genérica, sessão no servidor, Argon2id, origem pela sessão, destino confirmado pelo nome, idempotência e conta encerrada somente leitura. Cada regra tem um requisito testável ou uma suposição registrada (A1 a A12).
+
+`traceability.json` lista exatamente os IDs definidos em `requirements.md` (FR1.1 a FR9.4 e NFR1 a NFR6), sem sobra nem falta. Não encontrei contradição com o encerramento de conta nem com o visual preservado. As mudanças nessas áreas estão declaradas em FR6, FR7 e FR8. A exceção de autenticação em `project.md` é coerente com os requisitos. Os pontos acima são menores. A falta de limite de tentativas, o cookie sem `Secure` e a enumeração de contas são riscos aceitáveis numa simulação acadêmica local, e A4 e A11 já registram os dois primeiros.

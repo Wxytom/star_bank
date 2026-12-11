@@ -1,17 +1,28 @@
 import {
-  getAccountHandler,
-  listAccountsHandler,
-} from "../controllers/account-controller.js";
-import {
-  createTransferHandler,
-  listTransfersHandler,
-} from "../controllers/transfer-controller.js";
+  findDestinationHandler,
+  getMeHandler,
+} from "../controllers/me-controller.js";
+import { createTransferHandler } from "../controllers/transfer-controller.js";
+import { noStore, requireSession } from "../http/session-middleware.js";
 import { jsonBody, type Router } from "../http/shared.js";
 
-/** Rotas de U1: contas (GET) e transferências (GET e POST). */
+/**
+ * Conta da sessão, busca de destino e transferência. Ordem das peças (D1):
+ * noStore, requireSession, jsonBody (só com corpo), regras.
+ */
 export function registerCoreRoutes(router: Router): void {
-  router.get("/accounts", listAccountsHandler);
-  router.get("/accounts/:id", getAccountHandler);
-  router.post("/transfers", jsonBody(), createTransferHandler);
-  router.get("/transfers", listTransfersHandler);
+  router.get("/me", noStore, requireSession, getMeHandler);
+  router.get(
+    "/destination-accounts/:accountNumber",
+    noStore,
+    requireSession,
+    findDestinationHandler,
+  );
+  router.post(
+    "/transfers",
+    noStore,
+    requireSession,
+    jsonBody(),
+    createTransferHandler,
+  );
 }

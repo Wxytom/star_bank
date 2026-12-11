@@ -1,27 +1,36 @@
 import { DomainError } from "../errors/domain-error.js";
-import type { Transfer } from "../models/transfer.js";
-import { findAccountById } from "./account-service.js";
-import { findTransferById, listTransfers } from "./transfer-service.js";
+import {
+  findTransferById,
+  listTransfers,
+  toTransferView,
+  type TransferView,
+} from "./transfer-service.js";
+import { normalizeId } from "./uuid.js";
 
-/** Consulta uma transferência pelo id (já validado e em minúsculas). */
-export function getTransfer(id: string): Transfer {
-  const found = findTransferById(id);
-  if (!found) {
-    throw new DomainError(
-      "TRANSFER_NOT_FOUND",
-      "Transferência não encontrada.",
-    );
-  }
-  return found;
+function notFound(): DomainError {
+  return new DomainError("TRANSFER_NOT_FOUND", "Transferência não encontrada.");
 }
 
-/** Histórico de uma conta (enviadas e recebidas), na ordem de listTransfers. */
-export function listAccountTransfers(accountId: string): readonly Transfer[] {
-  if (!findAccountById(accountId)) {
-    throw new DomainError("ACCOUNT_NOT_FOUND", "Conta não encontrada.");
+/**
+ * Detalhe de uma transferência de que a conta da sessão faz parte (FR7.2, FR7.4).
+ * Uma transferência de outras contas dá o mesmo erro de uma inexistente.
+ */
+export function getMyTransfer(
+  accountId: string,
+  transferId: string,
+): TransferView {
+  const found = findTransferById(transferId);
+  const me = normalizeId(accountId);
+  if (!found || (found.fromAccountId !== me && found.toAccountId !== me)) {
+    throw notFound();
   }
-  return listTransfers().filter(
-    (item) =>
-      item.fromAccountId === accountId || item.toAccountId === accountId,
-  );
+  return toTransferView(found, me);
+}
+
+/** Extrato da conta da sessão (enviadas e recebidas), a mais recente primeiro. */
+export function listMyTransfers(accountId: string): readonly TransferView[] {
+  const me = normalizeId(accountId);
+  return listTransfers()
+    .filter((item) => item.fromAccountId === me || item.toAccountId === me)
+    .map((item) => toTransferView(item, me));
 }

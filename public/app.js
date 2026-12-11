@@ -1,47 +1,57 @@
-// Monta o caixa eletrônico simulado: telas, sessão em memória, contas,
-// saldo, transferência com revisão e comprovante, extrato e criação de conta.
-// Todo texto vindo da API entra na página só por textContent, new Option ou setAttribute.
+// Monta o caixa eletrônico simulado: login e cadastro, menu, saldo, transferência
+// por número da conta com revisão e comprovante, extrato e encerramento da conta.
+// A sessão é do servidor (cookie HttpOnly): a interface não guarda senha nem
+// identificador de sessão em lugar nenhum, e o estado em memória só decide qual
+// tela mostrar. Todo texto vindo da API entra na página só por textContent,
+// new Option ou setAttribute.
 
-import { accountLabels } from "./account-labels.js";
-import {
-  activeAccounts,
-  closeScreenState,
-  displayLabel,
-  isClosed,
-  sessionMenu,
-} from "./account-status.js";
+import { accountLine } from "./account-labels.js";
+import { displayLabel, isClosed, sessionMenu } from "./account-status.js";
 import { addToAmountText } from "./amount-input.js";
 import { receiptLines, statementLine } from "./atm-format.js";
 import { request } from "./api-client.js";
 import { formatCents, parseReaisToCents } from "./money.js";
-import { errorDialogFor } from "./error-dialogs.js";
-import { transferDestinations } from "./transfer-accounts.js";
+import {
+  MSG_COMMUNICATION,
+  MSG_SESSION_ENDED,
+  errorDialogFor,
+} from "./error-dialogs.js";
+import { passwordProblem } from "./password-rules.js";
+import { cleanAccountNumber, isAccountNumber } from "./transfer-accounts.js";
 import { createTransferAttempts } from "./transfer-attempt.js";
 
-const MSG_ACCOUNTS_FIRST = "Carregue as contas primeiro";
-const MSG_NO_DESTINATION = "Não há outra conta ativa para receber";
-const MSG_NOT_FOUND = "Conta não encontrada";
 const MSG_NEW_BALANCE_UNAVAILABLE = "Novo saldo indisponível no momento";
 const MSG_SOURCE_BALANCE_UNAVAILABLE = "Saldo indisponível no momento";
 const SOURCE_BALANCE_HIDDEN = "R$ ••••••";
+const MAX_HOLDER_NAME_LENGTH = 100;
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
   timeStyle: "medium",
 });
+const todayFormatter = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+});
 
 const $ = (id) => document.getElementById(id);
 
-const accountsStatus = $("accounts-status");
-const accountsRetry = $("accounts-retry");
-const accountsList = $("accounts-list");
-const createForm = $("create-form");
-const createSubmit = $("create-submit");
-const createMessage = $("create-message");
-const createResult = $("create-result");
+const loginNotice = $("login-notice");
+const loginForm = $("login-form");
+const loginNumber = $("login-number");
+const loginPassword = $("login-password");
+const loginSubmit = $("login-submit");
+const loginCreate = $("login-create");
+const registerForm = $("register-form");
+const registerSubmit = $("register-submit");
+const registerBack = $("register-back");
+const holderNameInput = $("holder-name");
+const initialBalanceInput = $("initial-balance");
+const registerPassword = $("register-password");
+const registerConfirmation = $("register-password-confirmation");
+const registerOpenedOn = $("register-opened-on");
 const transferForm = $("transfer-form");
-const fromSelect = $("from-account");
-const toSelect = $("to-account");
+const fromAccountText = $("from-account");
+const toAccountInput = $("to-account");
 const amountInput = $("amount");
 const transferSubmit = $("transfer-submit");
 const transferMessage = $("transfer-message");
@@ -56,6 +66,7 @@ const historyStatus = $("history-status");
 const historyRetry = $("history-retry");
 const historyList = $("history-list");
 const menuAccount = $("menu-account");
+const menuClosedNote = $("menu-closed-note");
 const balanceStatus = $("balance-status");
 const balanceValue = $("balance-value");
 const balanceRetry = $("balance-retry");
@@ -68,82 +79,71 @@ const insufficientDialog = $("insufficient-dialog");
 const insufficientClose = $("insufficient-close");
 const insufficientText = $("insufficient-text");
 const insufficientTitle = $("insufficient-title");
-const startCreate = $("start-create");
-const createHome = $("create-home");
-const accountsNotice = $("accounts-notice");
-const startClose = $("start-close");
 const closeForm = $("close-form");
-const closeSelect = $("close-account");
+const closeAccountText = $("close-account");
 const closeBalance = $("close-balance");
-const closeEmpty = $("close-empty");
 const closeSubmit = $("close-submit");
 const closeMessage = $("close-message");
-const closeHome = $("close-home");
 const closeConfirmDialog = $("close-confirm-dialog");
 const closeConfirmText = $("close-confirm-text");
 const closeConfirmOk = $("close-confirm-ok");
 const closeConfirmCancel = $("close-confirm-cancel");
-const menuClosedNote = $("menu-closed-note");
 
-// Cenário de erro (FR8.5) para cada código da API em "Confirmar"; os outros viram E8.
+// Cenário de erro (FR8.4, FR9.5) para cada código da API em "Confirmar"; os outros viram E8.
 const TRANSFER_ERROR_SCENARIOS = {
   INSUFFICIENT_BALANCE: "E4",
   SAME_ACCOUNT: "E5",
-  ACCOUNT_NOT_FOUND: "E6",
+  DESTINATION_UNAVAILABLE: "E6",
+  INVALID_ACCOUNT_NUMBER: "E1",
   BALANCE_LIMIT_EXCEEDED: "E7",
   ACCOUNT_CLOSED: "E21",
 };
 
 // Chave de foco de errorDialogFor para o elemento que recebe o foco ao fechar o popup.
 const FOCUS_TARGETS = {
-  from: () => fromSelect,
-  to: () => toSelect,
+  from: () => fromAccountText,
+  to: () => toAccountInput,
   amount: () => amountInput,
   confirm: () => transferConfirm,
-  holder: () => $("holder-name"),
-  balance: () => $("initial-balance"),
-  "retry-accounts": () => accountsRetry,
+  holder: () => holderNameInput,
+  balance: () => initialBalanceInput,
+  password: () => registerPassword,
+  "password-confirmation": () => registerConfirmation,
+  "login-number": () => loginNumber,
   "retry-balance": () => balanceRetry,
   "retry-history": () => historyRetry,
   "close-submit": () => closeSubmit,
-  "close-account": () => closeSelect,
-  "menu-balance": () =>
-    document.querySelector('#screen-balance [data-nav="menu"]'),
+  logout: () =>
+    document.querySelector('.screen-card:not([hidden]) [data-nav="end"]'),
 };
 
 const SCREENS = [
-  "start",
-  "accounts",
+  "login",
+  "register",
   "menu",
   "balance",
   "transfer",
   "history",
-  "create",
   "close",
 ];
 
 const attempts = createTransferAttempts();
 
-let accounts = [];
-let labels = new Map(); // id da conta para rótulo visível (sem UUID)
-let accountsReady = false;
-let accountsState = "loading"; // loading, ready, empty ou error
-let accountsRequestCounter = 0;
+let account = null; // conta da sessão (AccountView da API), só em memória
+let balanceRequestCounter = 0;
 let historyRequestCounter = 0;
-let selectedHistory = null;
-let chosenFrom = "";
-let chosenTo = "";
-let creating = false;
+let loggingIn = false;
+let registering = false;
+let checking = false; // busca do titular de destino em andamento
 let transferring = false;
 let closing = false;
-let pendingClose = null; // conta em confirmação de encerramento
-let sessionAccount = null; // { id, name }, só em memória
+let pendingClose = false; // confirmação de encerramento aberta
 let pendingTransfer = null; // dados em revisão
 let sourceBalanceVisible = false;
 let dialogFocus = ""; // chave de FOCUS_TARGETS do popup aberto
 let dialogBackToForm = false; // true: ao fechar, a transferência volta ao formulário
 
-// FR8.1: todo erro aparece neste popup. Se já está aberto, só troca o texto (FR8.5).
+// FR8.4: todo erro aparece neste popup. Se já está aberto, só troca o texto.
 function showErrorDialog(
   { title, message, focus },
   { backToForm = false } = {},
@@ -159,71 +159,51 @@ function isVisible(screen) {
   return !$(`screen-${screen}`).hidden;
 }
 
-// Rótulo visível de uma conta: nunca mostra o id.
-// Conta encerrada ganha " (encerrada)" (FR4.2, FR6.1).
-function labelOf(id) {
-  const base = labels.get(id);
-  if (base === undefined) return MSG_NOT_FOUND;
-  return displayLabel(
-    base,
-    accounts.find((account) => account.id === id),
-  );
+// ---------- Validação do que vem da API ----------
+
+function isText(value) {
+  return typeof value === "string";
 }
 
-// Rótulo da conta da sessão; se a lista não carregou, cai no nome já conhecido.
-function sessionLabel(account) {
-  const base = labels.get(account.id) ?? account.name;
-  return displayLabel(
-    base,
-    accounts.find((item) => item.id === account.id),
-  );
-}
-
-// FR6.2: a conta da sessão está encerrada segundo a última lista carregada.
-function sessionIsClosed() {
-  return (
-    sessionAccount !== null &&
-    isClosed(accounts.find((account) => account.id === sessionAccount.id))
-  );
-}
-
-// FR6.2: sessão com conta encerrada só tem saldo e extrato.
-function updateMenuMode() {
-  const closed = sessionIsClosed();
-  const visible = sessionMenu(
-    sessionAccount === null
-      ? undefined
-      : accounts.find((account) => account.id === sessionAccount.id),
-  );
-  for (const key of ["balance", "transfer", "history", "create", "close"]) {
-    $(`menu-${key}`).hidden = !visible.includes(key);
-  }
-  menuClosedNote.hidden = !closed;
-  if (sessionAccount !== null) {
-    menuAccount.textContent = `Conta: ${sessionLabel(sessionAccount)}`;
-  }
-}
-
-function isAccount(item) {
+function isAccountView(item) {
   return (
     typeof item === "object" &&
     item !== null &&
-    typeof item.id === "string" &&
-    typeof item.holderName === "string" &&
+    isText(item.accountNumber) &&
+    isText(item.agency) &&
+    isText(item.holderName) &&
+    isText(item.status) &&
     Number.isSafeInteger(item.balanceCents)
   );
 }
 
-function isTransfer(item) {
+function isCounterparty(item) {
   return (
     typeof item === "object" &&
     item !== null &&
-    typeof item.id === "string" &&
-    typeof item.fromAccountId === "string" &&
-    typeof item.toAccountId === "string" &&
-    Number.isSafeInteger(item.amountCents) &&
-    typeof item.createdAt === "string"
+    isText(item.holderName) &&
+    isText(item.agency) &&
+    isText(item.accountNumber)
   );
+}
+
+function isTransferView(item) {
+  return (
+    typeof item === "object" &&
+    item !== null &&
+    isText(item.id) &&
+    (item.direction === "sent" || item.direction === "received") &&
+    Number.isSafeInteger(item.amountCents) &&
+    isText(item.createdAt) &&
+    isCounterparty(item.counterparty)
+  );
+}
+
+// ---------- Textos e utilitários ----------
+
+// Rótulo da conta da sessão: nome e número, nunca o UUID. Encerrada ganha " (encerrada)".
+function sessionLabel() {
+  return displayLabel(accountLine(account), account);
 }
 
 function showMessage(element, text, isError) {
@@ -244,9 +224,46 @@ function fillLines(list, lines) {
   }
 }
 
-function formatDate(texto) {
-  const data = new Date(texto);
-  return Number.isNaN(data.getTime()) ? texto : dateFormatter.format(data);
+function formatDate(text) {
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? text : dateFormatter.format(date);
+}
+
+// ---------- Mostrar e ocultar senha ----------
+
+function bindPasswordToggle(button, inputs) {
+  const icon = button.querySelector("i");
+  const text = button.querySelector("span");
+  function render(visible) {
+    for (const input of inputs) input.type = visible ? "text" : "password";
+    button.setAttribute("aria-pressed", visible ? "true" : "false");
+    text.textContent = visible ? "Ocultar senha" : "Mostrar senha";
+    icon.className = visible ? "bi bi-eye-slash" : "bi bi-eye";
+  }
+  button.addEventListener("click", () => {
+    render(button.getAttribute("aria-pressed") !== "true");
+  });
+  return () => render(false);
+}
+
+const resetLoginToggle = bindPasswordToggle($("login-password-toggle"), [
+  loginPassword,
+]);
+const resetRegisterToggle = bindPasswordToggle($("register-password-toggle"), [
+  registerPassword,
+  registerConfirmation,
+]);
+
+// FR2.7: depois de cada envio, os campos de senha são limpos e voltam a ficar ocultos.
+function clearLoginPassword() {
+  loginPassword.value = "";
+  resetLoginToggle();
+}
+
+function clearRegisterPasswords() {
+  registerPassword.value = "";
+  registerConfirmation.value = "";
+  resetRegisterToggle();
 }
 
 // ---------- Telas ----------
@@ -255,13 +272,12 @@ function formatDate(texto) {
 const stepItems = document.querySelectorAll("#steps [data-step]");
 
 const STEP_BY_SCREEN = {
-  start: "start",
-  accounts: "account",
+  login: "login",
+  register: "login",
   menu: "menu",
   balance: "operation",
   transfer: "operation",
   history: "operation",
-  create: "operation",
   close: "operation",
 };
 
@@ -280,33 +296,30 @@ function showScreen(name) {
     $(`screen-${screen}`).hidden = screen !== name;
   }
   setStep(STEP_BY_SCREEN[name]);
-  accountsNotice.hidden = true;
-  accountsNotice.textContent = "";
-  if (name === "create") updateCreateNav();
-  if (name === "close") updateCloseNav();
   const title = $(`screen-${name}`).querySelector("[tabindex='-1']");
   if (title !== null) title.focus();
 }
 
-// FR7.3: sem sessão, a tela "Criar conta" oferece só "Voltar ao início".
-function updateCreateNav() {
-  const hasSession = sessionAccount !== null;
-  $("create-menu-back").hidden = !hasSession;
-  $("create-end-button").hidden = !hasSession;
-  createHome.hidden = hasSession;
+function showLoginNotice(text, isError) {
+  loginNotice.textContent = text;
+  loginNotice.classList.toggle("error", isError);
+  loginNotice.hidden = text === "";
 }
 
-// Sem sessão, a tela "Encerrar conta" oferece só "Voltar ao início".
-function updateCloseNav() {
-  const hasSession = sessionAccount !== null;
-  $("close-menu-back").hidden = !hasSession;
-  $("close-end-button").hidden = !hasSession;
-  closeHome.hidden = hasSession;
+// FR3.2: o menu mostra a conta da sessão; conta encerrada só tem saldo e extrato (FR7.3).
+function updateMenuMode() {
+  if (account === null) return;
+  const visible = sessionMenu(account);
+  for (const key of ["balance", "transfer", "history", "close"]) {
+    $(`menu-${key}`).hidden = !visible.includes(key);
+  }
+  menuClosedNote.hidden = !isClosed(account);
+  menuAccount.textContent = `${sessionLabel()}, agência ${account.agency}`;
 }
 
 function showMenu() {
-  if (sessionAccount === null) {
-    showScreen("start");
+  if (account === null) {
+    goToLogin();
     return;
   }
   updateMenuMode();
@@ -320,110 +333,338 @@ function showTransferView(view) {
   setStep(view === "receipt" ? "receipt" : "operation");
 }
 
-function endSession() {
-  sessionAccount = null;
+// Volta ao login e apaga tudo o que a interface sabia da conta anterior.
+function goToLogin({ notice = "", isError = false } = {}) {
+  account = null;
   pendingTransfer = null;
-  chosenFrom = "";
-  chosenTo = "";
-  amountInput.value = "";
-  createForm.reset();
-  showMessage(createMessage, "", false);
+  pendingClose = false;
+  sourceBalanceVisible = false;
+  balanceRequestCounter++;
+  historyRequestCounter++;
+
+  loginForm.reset();
+  clearLoginPassword();
+  registerForm.reset();
+  clearRegisterPasswords();
+  transferForm.reset();
   showMessage(transferMessage, "", false);
-  createResult.hidden = true;
-  clearChildren(createResult);
-  chosenClose = "";
   showMessage(closeMessage, "", false);
   clearChildren(reviewLines);
   clearChildren(receiptList);
   showTransferView("form");
 
-  historyRequestCounter++;
-  selectedHistory = null;
   historyAccount.textContent = "";
   historyStatus.textContent = "";
   historyRetry.hidden = true;
   clearChildren(historyList);
 
   menuAccount.textContent = "";
-  renderBalance();
-  renderSelects();
-  showScreen("start");
+  balanceStatus.textContent = "";
+  balanceValue.textContent = "";
+  balanceRetry.hidden = true;
+  fromAccountText.textContent = "";
+  closeAccountText.textContent = "";
+  closeBalance.textContent = "";
+
+  showLoginNotice(notice, isError);
+  showScreen("login");
 }
 
-// Enquanto uma criação ou transferência está em andamento, a pessoa não sai da tela.
+// FR4.2: 401 UNAUTHENTICATED em qualquer chamada leva ao login com a mensagem de D7.
+function handleSessionEnded() {
+  if (insufficientDialog.open) {
+    dialogBackToForm = false;
+    dialogFocus = "";
+    insufficientDialog.close();
+  }
+  if (closeConfirmDialog.open) closeConfirmDialog.close();
+  goToLogin({ notice: MSG_SESSION_ENDED, isError: true });
+}
+
+// Chamada autenticada: se a sessão terminou, já leva ao login e marca `sessionEnded`.
+async function authorized(method, path, options) {
+  const result = await request(method, path, options);
+  if (result.kind === "api-error" && result.unauthenticated) {
+    handleSessionEnded();
+    return { ...result, sessionEnded: true };
+  }
+  return result;
+}
+
+// Enquanto uma operação está em andamento, a pessoa não sai da tela.
 function updateBusy() {
-  const busy = transferring || creating || closing;
+  const busy = transferring || checking || registering || closing || loggingIn;
   for (const button of document.querySelectorAll("[data-nav]")) {
     button.disabled = busy;
   }
-  createHome.disabled = busy;
-  closeHome.disabled = busy;
+  registerBack.disabled = busy;
+  loginCreate.disabled = busy;
 }
+
+// ---------- Conta da sessão ----------
+
+// Atualiza a conta da sessão com GET /me. Devolve o resultado da chamada.
+async function refreshAccount() {
+  const result = await authorized("GET", "/me");
+  if (
+    result.kind === "success" &&
+    isAccountView(result.data) &&
+    account !== null
+  ) {
+    account = result.data;
+    if (isVisible("menu")) updateMenuMode();
+  }
+  return result;
+}
+
+function accountLoaded(result) {
+  return result.kind === "success" && isAccountView(result.data);
+}
+
+// ---------- Login ----------
+
+bindLogin();
+
+function bindLogin() {
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (loggingIn) return;
+    showLoginNotice("", false);
+
+    const accountNumber = cleanAccountNumber(loginNumber.value);
+    const password = loginPassword.value;
+
+    loggingIn = true;
+    loginSubmit.disabled = true;
+    updateBusy();
+    try {
+      const result = await request("POST", "/session", {
+        body: { accountNumber, password },
+      });
+      if (result.kind === "success" && isAccountView(result.data)) {
+        account = result.data;
+        loginForm.reset();
+        showMenu();
+      } else if (result.kind === "api-error") {
+        showErrorDialog(errorDialogFor("E24", { apiMessage: result.error }));
+      } else {
+        showErrorDialog(errorDialogFor("E25"));
+      }
+    } finally {
+      // FR2.7: a senha não fica no campo depois do envio, com ou sem sucesso.
+      clearLoginPassword();
+      loggingIn = false;
+      loginSubmit.disabled = false;
+      updateBusy();
+    }
+  });
+
+  loginCreate.addEventListener("click", () => {
+    if (loggingIn) return;
+    registerForm.reset();
+    clearRegisterPasswords();
+    registerOpenedOn.textContent = `Data de abertura: ${todayFormatter.format(new Date())}`;
+    showLoginNotice("", false);
+    showScreen("register");
+  });
+}
+
+// ---------- Cadastro ----------
+
+registerBack.addEventListener("click", () => {
+  if (registering) return;
+  clearRegisterPasswords();
+  showScreen("login");
+});
+
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (registering) return;
+
+  const holderName = holderNameInput.value;
+  const trimmedName = holderName.trim();
+  if (trimmedName.length === 0 || trimmedName.length > MAX_HOLDER_NAME_LENGTH) {
+    showErrorDialog(errorDialogFor("E11"));
+    return;
+  }
+  const balance = parseReaisToCents(initialBalanceInput.value, {
+    allowZero: true,
+  });
+  if (!balance.ok) {
+    showErrorDialog(errorDialogFor("E10"));
+    return;
+  }
+  const password = registerPassword.value;
+  const passwordConfirmation = registerConfirmation.value;
+  const problem = passwordProblem(password, passwordConfirmation);
+  if (problem !== null) {
+    showErrorDialog(
+      errorDialogFor(problem === "INVALID_PASSWORD" ? "E22" : "E23"),
+    );
+    return;
+  }
+
+  registering = true;
+  registerSubmit.disabled = true;
+  updateBusy();
+  try {
+    const result = await request("POST", "/accounts", {
+      body: {
+        holderName,
+        initialBalanceCents: balance.cents,
+        password,
+        passwordConfirmation,
+      },
+    });
+
+    if (result.kind === "success" && isAccountView(result.data)) {
+      // FR2.7: mostra o número e a agência e volta ao login. A conta não abre sessão (FR2.8).
+      registerForm.reset();
+      loginForm.reset();
+      loginNumber.value = result.data.accountNumber;
+      showLoginNotice(
+        `Conta criada. Número da conta: ${result.data.accountNumber}. Agência: ${result.data.agency}. Entre com a senha que você escolheu.`,
+        false,
+      );
+      showScreen("login");
+      loginPassword.focus();
+    } else if (result.kind === "api-error") {
+      const scenario =
+        result.code === "VALIDATION_ERROR" &&
+        result.error.includes("holderName")
+          ? "E11"
+          : result.code === "INVALID_AMOUNT"
+            ? "E10"
+            : result.code === "INVALID_PASSWORD"
+              ? "E22"
+              : result.code === "PASSWORD_MISMATCH"
+                ? "E23"
+                : "E12";
+      showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }));
+    } else {
+      showErrorDialog(errorDialogFor("E13"));
+    }
+  } finally {
+    clearRegisterPasswords();
+    registering = false;
+    registerSubmit.disabled = false;
+    updateBusy();
+  }
+});
+
+// ---------- Saldo ----------
+
+function renderBalance() {
+  balanceRetry.hidden = true;
+  balanceValue.textContent = "";
+  if (account === null) {
+    balanceStatus.textContent = "";
+    return;
+  }
+  balanceStatus.textContent = `Saldo de ${sessionLabel()}:`;
+  balanceValue.textContent = formatCents(account.balanceCents);
+}
+
+async function loadBalance() {
+  const requestNumber = ++balanceRequestCounter;
+  balanceRetry.hidden = true;
+  balanceValue.textContent = "";
+  balanceStatus.textContent = "Carregando saldo…";
+
+  const result = await refreshAccount();
+  if (result.sessionEnded || requestNumber !== balanceRequestCounter) return;
+
+  if (accountLoaded(result)) {
+    renderBalance();
+  } else {
+    balanceStatus.textContent = "";
+    balanceRetry.hidden = false;
+    if (isVisible("balance")) {
+      showErrorDialog(
+        errorDialogFor("E14", {
+          apiMessage: result.kind === "api-error" ? result.error : "",
+          screen: "balance",
+        }),
+      );
+    }
+  }
+}
+
+balanceRetry.addEventListener("click", () => {
+  loadBalance();
+});
+
+// ---------- Extrato ----------
+
+function renderHistory(transfers) {
+  clearChildren(historyList);
+  for (const transfer of transfers) {
+    const item = document.createElement("li");
+    item.textContent = statementLine({
+      transfer,
+      otherLabel: accountLine(transfer.counterparty),
+      dateText: formatDate(transfer.createdAt),
+    });
+    historyList.append(item);
+  }
+}
+
+async function loadHistory() {
+  const requestNumber = ++historyRequestCounter;
+
+  historyAccount.textContent = `Conta: ${sessionLabel()}`;
+  historyRetry.hidden = true;
+  clearChildren(historyList);
+  historyStatus.textContent = "Carregando extrato…";
+
+  const result = await authorized("GET", "/me/transfers");
+  if (result.sessionEnded || requestNumber !== historyRequestCounter) return;
+
+  if (
+    result.kind === "success" &&
+    Array.isArray(result.data.items) &&
+    result.data.items.every(isTransferView)
+  ) {
+    if (result.data.items.length === 0) {
+      historyStatus.textContent = "Esta conta ainda não tem transferências.";
+    } else {
+      historyStatus.textContent = "";
+      renderHistory(result.data.items);
+    }
+  } else {
+    // E15: o erro vai para o popup e "Tentar de novo" continua na tela.
+    historyStatus.textContent = "";
+    historyRetry.hidden = false;
+    if (isVisible("history")) {
+      showErrorDialog(
+        errorDialogFor("E15", {
+          apiMessage: result.kind === "api-error" ? result.error : "",
+        }),
+      );
+    }
+  }
+}
+
+historyRetry.addEventListener("click", () => {
+  loadHistory();
+});
 
 // ---------- Transferência: estado dos controles ----------
 
 function updateTransferControls() {
-  toSelect.disabled = !accountsReady;
-  transferSubmit.disabled = !accountsReady || transferring;
+  transferSubmit.disabled = transferring || checking;
   transferConfirm.disabled = transferring;
   transferCancel.disabled = transferring;
   updateBusy();
 }
 
-function fillSelect(select, chosen, options) {
-  clearChildren(select);
-  if (!accountsReady) {
-    select.append(new Option(MSG_ACCOUNTS_FIRST, ""));
-    return;
-  }
-  select.append(new Option("Escolha uma conta", ""));
-  for (const account of options) {
-    select.append(new Option(labelOf(account.id), account.id));
-  }
-  select.value = chosen;
-}
-
-function renderSelects() {
-  // FR6.3: só contas ativas nas caixas de origem e de destino.
-  const active = activeAccounts(accounts);
-  if (accountsReady) {
-    const ids = new Set(active.map((account) => account.id));
-    if (!ids.has(chosenFrom)) chosenFrom = "";
-    if (!ids.has(chosenTo)) chosenTo = "";
-  }
-  // FR5.1: a origem não aparece entre as opções de destino.
-  if (chosenTo !== "" && chosenTo === chosenFrom) chosenTo = "";
-  // FR6.1: a origem é só texto, sempre a conta da sessão.
-  fromSelect.textContent = !accountsReady
-    ? MSG_ACCOUNTS_FIRST
-    : chosenFrom === ""
-      ? ""
-      : labelOf(chosenFrom);
-  const destinations = transferDestinations(active, chosenFrom);
-  if (accountsReady && destinations.length === 0) {
-    // FR6.4: sem outra conta ativa, só esta opção, com valor vazio.
-    clearChildren(toSelect);
-    toSelect.append(new Option(MSG_NO_DESTINATION, ""));
-    chosenTo = "";
-  } else {
-    fillSelect(toSelect, chosenTo, destinations);
-  }
-  updateTransferControls();
-  renderSourceBalance();
-}
-
-// FR5.11: saldo da origem vem da lista já carregada; oculto por padrão.
+// FR7.1: o saldo da origem vem da conta da sessão; oculto por padrão.
 function renderSourceBalance() {
-  const origin = accountsReady
-    ? accounts.find((account) => account.id === chosenFrom)
-    : undefined;
-  if (!accountsReady || (chosenFrom !== "" && origin === undefined)) {
+  if (account === null) {
     sourceBalanceValue.textContent = MSG_SOURCE_BALANCE_UNAVAILABLE;
-  } else if (origin === undefined) {
-    sourceBalanceValue.textContent = SOURCE_BALANCE_HIDDEN;
   } else {
     sourceBalanceValue.textContent = sourceBalanceVisible
-      ? formatCents(origin.balanceCents)
+      ? formatCents(account.balanceCents)
       : SOURCE_BALANCE_HIDDEN;
   }
   sourceBalanceToggle.setAttribute(
@@ -447,321 +688,83 @@ sourceBalanceToggle.addEventListener("click", () => {
   renderSourceBalance();
 });
 
-toSelect.addEventListener("change", () => {
-  chosenTo = toSelect.value;
-});
-
-// ---------- Contas e saldo ----------
-
-function startSession(account) {
-  sessionAccount = { id: account.id, name: account.holderName };
-  showMenu();
-}
-
-function renderAccountsList() {
-  clearChildren(accountsList);
-  accounts.forEach((account, index) => {
-    const item = document.createElement("li");
-
-    const text = document.createElement("span");
-    text.textContent = labelOf(account.id);
-    if (isClosed(account)) {
-      const tag = document.createElement("span");
-      tag.className = "closed-tag";
-      tag.textContent = "Encerrada";
-      text.append(" ", tag);
-    }
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-outline-primary";
-    button.textContent = "Usar esta conta";
-    button.setAttribute("aria-label", `Usar a conta de ${labelOf(account.id)}`);
-    button.setAttribute("data-testid", `use-account-${index + 1}`);
-    button.addEventListener("click", () => {
-      startSession(account);
-    });
-
-    item.append(text, document.createElement("br"), button);
-    accountsList.append(item);
-  });
-}
-
-function renderBalance() {
-  balanceRetry.hidden = true;
-  balanceValue.textContent = "";
-  if (sessionAccount === null) {
-    balanceStatus.textContent = "";
-    return;
-  }
-  if (accountsState === "loading") {
-    balanceStatus.textContent = "Carregando saldo…";
-    return;
-  }
-  if (accountsState === "ready") {
-    const current = accounts.find(
-      (account) => account.id === sessionAccount.id,
-    );
-    if (current === undefined) {
-      balanceStatus.textContent = ""; // E16: o aviso vai para o popup (loadAccounts)
-    } else {
-      balanceStatus.textContent = `Saldo de ${labelOf(current.id)}:`;
-      balanceValue.textContent = formatCents(current.balanceCents);
-    }
-    return;
-  }
-  balanceStatus.textContent = accountsStatus.textContent;
-  balanceRetry.hidden = false;
-}
-
-async function loadAccounts() {
-  const requestNumber = ++accountsRequestCounter;
-
-  accountsReady = false;
-  accountsState = "loading";
-  accountsRetry.hidden = true;
-  clearChildren(accountsList);
-  accountsStatus.textContent = "Carregando contas…";
-  renderSelects();
-  renderCloseSelect();
-  renderBalance();
-
-  const result = await request("GET", "/accounts");
-  if (requestNumber !== accountsRequestCounter) return;
-
-  if (
-    result.kind === "success" &&
-    Array.isArray(result.data.items) &&
-    result.data.items.every(isAccount)
-  ) {
-    accounts = result.data.items;
-    labels = accountLabels(accounts);
-    if (accounts.length === 0) {
-      accountsState = "empty";
-      accountsStatus.textContent = "Nenhuma conta cadastrada.";
-    } else {
-      accountsState = "ready";
-      accountsStatus.textContent = "";
-      accountsReady = true;
-      renderAccountsList();
-    }
-  } else {
-    accounts = [];
-    labels = new Map();
-    accountsState = "error";
-    accountsStatus.textContent = "";
-    accountsRetry.hidden = false;
-  }
-  renderSelects();
-  renderCloseSelect();
-  renderBalance();
-  if (isVisible("menu")) updateMenuMode();
-
-  // E14 e E16: só com a escolha de conta ou o saldo na tela; em segundo plano, sem popup.
-  if (
-    accountsState === "error" &&
-    (isVisible("accounts") || isVisible("balance"))
-  ) {
-    showErrorDialog(
-      errorDialogFor("E14", {
-        apiMessage: result.kind === "api-error" ? result.error : "",
-        screen: isVisible("balance") ? "balance" : "accounts",
-      }),
-    );
-  } else if (
-    accountsState === "ready" &&
-    sessionAccount !== null &&
-    isVisible("balance") &&
-    !accounts.some((account) => account.id === sessionAccount.id)
-  ) {
-    showErrorDialog(errorDialogFor("E16"));
-  }
-}
-
-accountsRetry.addEventListener("click", () => {
-  loadAccounts();
-});
-
-balanceRetry.addEventListener("click", () => {
-  loadAccounts();
-});
-
-// ---------- Extrato ----------
-
-function renderHistory(account, transfers) {
-  clearChildren(historyList);
-  for (const transfer of transfers) {
-    const sent = transfer.fromAccountId === account.id;
-    const otherId = sent ? transfer.toAccountId : transfer.fromAccountId;
-
-    const item = document.createElement("li");
-    item.textContent = statementLine({
-      transfer,
-      accountId: account.id,
-      otherLabel: labelOf(otherId),
-      dateText: formatDate(transfer.createdAt),
-    });
-    historyList.append(item);
-  }
-}
-
-async function loadHistory(account) {
-  const requestNumber = ++historyRequestCounter;
-  selectedHistory = account;
-
-  historyAccount.textContent = `Conta: ${sessionLabel(account)}`;
-  historyRetry.hidden = true;
-  clearChildren(historyList);
-  historyStatus.textContent = "Carregando extrato…";
-
-  const result = await request(
-    "GET",
-    `/accounts/${encodeURIComponent(account.id)}/transfers`,
-  );
-  if (requestNumber !== historyRequestCounter) return;
-
-  if (
-    result.kind === "success" &&
-    Array.isArray(result.data.items) &&
-    result.data.items.every(isTransfer)
-  ) {
-    if (result.data.items.length === 0) {
-      historyStatus.textContent = "Esta conta ainda não tem transferências.";
-    } else {
-      historyStatus.textContent = "";
-      renderHistory(account, result.data.items);
-    }
-  } else {
-    // E15: o erro vai para o popup e "Tentar de novo" continua na tela.
-    historyStatus.textContent = "";
-    historyRetry.hidden = false;
-    if (isVisible("history")) {
-      showErrorDialog(
-        errorDialogFor("E15", {
-          apiMessage: result.kind === "api-error" ? result.error : "",
-        }),
-      );
-    }
-  }
-}
-
-historyRetry.addEventListener("click", () => {
-  if (selectedHistory !== null) loadHistory(selectedHistory);
-});
-
-// ---------- Criar conta ----------
-
-createForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (creating) return;
-  showMessage(createMessage, "", false);
-  createResult.hidden = true;
-  clearChildren(createResult);
-
-  const holderName = $("holder-name").value;
-  const balance = parseReaisToCents($("initial-balance").value, {
-    allowZero: true,
-  });
-  if (!balance.ok) {
-    showErrorDialog(errorDialogFor("E10"));
-    return;
-  }
-
-  creating = true;
-  createSubmit.disabled = true;
-  updateBusy();
-  try {
-    const result = await request("POST", "/accounts", {
-      body: { holderName, initialBalanceCents: balance.cents },
-    });
-
-    if (result.kind === "success") {
-      if (sessionAccount === null) {
-        // FR7.3: sem sessão, vai para a escolha de conta com um aviso no topo.
-        const notice = isAccount(result.data)
-          ? `Conta criada: ${result.data.holderName}, saldo ${formatCents(result.data.balanceCents)}`
-          : "Conta criada.";
-        createForm.reset();
-        showMessage(createMessage, "", false);
-        showScreen("accounts");
-        accountsNotice.textContent = notice;
-        accountsNotice.hidden = false;
-        loadAccounts();
-      } else {
-        showMessage(createMessage, "Conta criada.", false);
-        if (isAccount(result.data)) {
-          fillLines(createResult, [
-            `Titular: ${result.data.holderName}`,
-            `Saldo: ${formatCents(result.data.balanceCents)}`,
-          ]);
-          createResult.hidden = false;
-        }
-        createForm.reset();
-        loadAccounts();
-      }
-    } else if (result.kind === "api-error") {
-      showErrorDialog(
-        errorDialogFor(result.code === "VALIDATION_ERROR" ? "E11" : "E12", {
-          apiMessage: result.error,
-        }),
-      );
-    } else {
-      showErrorDialog(errorDialogFor("E13"));
-      loadAccounts();
-    }
-  } finally {
-    creating = false;
-    createSubmit.disabled = false;
-    updateBusy();
-    if (!insufficientDialog.open) createSubmit.focus();
-  }
-});
-
-// ---------- Transferir: revisar, confirmar ou cancelar ----------
-
 function openTransfer() {
   pendingTransfer = null;
   showMessage(transferMessage, "", false);
-  amountInput.value = "";
-  chosenFrom = sessionAccount === null ? "" : sessionAccount.id;
-  chosenTo = "";
+  transferForm.reset();
   sourceBalanceVisible = false;
+  fromAccountText.textContent = sessionLabel();
   showTransferView("form");
   showScreen("transfer");
-  if (accountsReady) {
-    renderSelects();
-  } else {
+  updateTransferControls();
+  renderSourceBalance();
+  // Saldo atualizado em segundo plano; a tela já está pronta para uso.
+  refreshAccount().then((result) => {
+    if (result.sessionEnded || account === null) return;
+    fromAccountText.textContent = sessionLabel();
     renderSourceBalance();
-    loadAccounts();
-  }
+  });
 }
 
-transferForm.addEventListener("submit", (event) => {
+// ---------- Transferir: revisar, confirmar ou cancelar ----------
+
+function transferErrorScenario(code) {
+  return TRANSFER_ERROR_SCENARIOS[code] ?? "E8";
+}
+
+transferForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (transferring || !accountsReady) return;
+  if (transferring || checking || account === null) return;
   showMessage(transferMessage, "", false);
 
-  const fromAccountId = chosenFrom;
-  const toAccountId = toSelect.value;
-  if (fromAccountId === "" || toAccountId === "") {
-    showErrorDialog(errorDialogFor("E1", { fromEmpty: fromAccountId === "" }));
+  const toAccountNumber = cleanAccountNumber(toAccountInput.value);
+  if (!isAccountNumber(toAccountNumber)) {
+    showErrorDialog(errorDialogFor("E1"));
     return;
   }
-
   const amount = parseReaisToCents(amountInput.value, { allowZero: false });
   if (!amount.ok) {
     showErrorDialog(errorDialogFor("E2"));
     return;
   }
 
-  pendingTransfer = { fromAccountId, toAccountId, amountCents: amount.cents };
-  fillLines(reviewLines, [
-    `Origem: ${labelOf(fromAccountId)}`,
-    `Destino: ${labelOf(toAccountId)}`,
-    `Valor: ${formatCents(amount.cents)}`,
-  ]);
-  showTransferView("review");
-  $("review-title").focus();
+  // FR6.3: pede ao servidor o titular do destino antes de mostrar a revisão.
+  checking = true;
+  updateTransferControls();
+  try {
+    const result = await authorized(
+      "GET",
+      `/destination-accounts/${encodeURIComponent(toAccountNumber)}`,
+    );
+    if (result.sessionEnded) return;
+    if (result.kind === "success" && isCounterparty(result.data)) {
+      pendingTransfer = {
+        toAccountNumber,
+        amountCents: amount.cents,
+        counterparty: result.data,
+      };
+      fillLines(reviewLines, [
+        `Origem: ${sessionLabel()}`,
+        `Titular do destino: ${result.data.holderName}`,
+        `Agência: ${result.data.agency}`,
+        `Conta de destino: ${result.data.accountNumber}`,
+        `Valor: ${formatCents(amount.cents)}`,
+      ]);
+      showTransferView("review");
+      $("review-title").focus();
+    } else if (result.kind === "api-error") {
+      showErrorDialog(
+        errorDialogFor(transferErrorScenario(result.code), {
+          apiMessage: result.error,
+        }),
+      );
+    } else {
+      showErrorDialog(errorDialogFor("E8", { apiMessage: MSG_COMMUNICATION }));
+    }
+  } finally {
+    checking = false;
+    updateTransferControls();
+  }
 });
 
 transferCancel.addEventListener("click", () => {
@@ -773,16 +776,17 @@ transferCancel.addEventListener("click", () => {
 });
 
 transferConfirm.addEventListener("click", async () => {
-  if (transferring || pendingTransfer === null) return;
+  if (transferring || pendingTransfer === null || account === null) return;
   showMessage(transferMessage, "", false);
 
-  const { fromAccountId, toAccountId, amountCents } = pendingTransfer;
-  const fromLabel = labelOf(fromAccountId);
-  const toLabel = labelOf(toAccountId);
+  const { toAccountNumber, amountCents, counterparty } = pendingTransfer;
+  const fromLabel = sessionLabel();
 
+  // A origem é sempre a conta da sessão: aqui o número da conta só identifica a
+  // tentativa para reaproveitar a Idempotency-Key. O corpo não leva origem (FR6.1).
   const idempotencyKey = attempts.keyFor({
-    fromAccountId,
-    toAccountId,
+    fromAccountId: account.accountNumber,
+    toAccountId: toAccountNumber,
     amountCents,
   });
 
@@ -790,43 +794,51 @@ transferConfirm.addEventListener("click", async () => {
   updateTransferControls();
   let focusTarget = transferConfirm;
   try {
-    // FR6.6: a origem fixa na conta da sessão é só regra da interface. A API não tem autenticação nesta versão e aceita qualquer fromAccountId numa chamada direta.
-    const result = await request("POST", "/transfers", {
-      body: { fromAccountId, toAccountId, amountCents },
+    const result = await authorized("POST", "/transfers", {
+      body: { toAccountNumber, amountCents },
       idempotencyKey,
     });
+    if (result.sessionEnded) {
+      focusTarget = null;
+      return;
+    }
 
-    if (result.kind === "success") {
+    if (result.kind === "success" && isTransferView(result.data)) {
       attempts.markDefinitive();
       pendingTransfer = null;
-      const createdAt =
-        typeof result.data.createdAt === "string"
-          ? result.data.createdAt
-          : new Date().toISOString();
       fillLines(
         receiptList,
         receiptLines({
           amountCents,
           fromLabel,
-          toLabel,
-          dateText: formatDate(createdAt),
+          toLabel: accountLine(counterparty),
+          dateText: formatDate(result.data.createdAt),
         }),
       );
       showMessage(transferMessage, "Transferência concluída.", false);
       showTransferView("receipt");
       focusTarget = $("receipt-title");
-      if (selectedHistory !== null) loadHistory(selectedHistory);
-      await loadAccounts();
-      appendNewBalance(fromAccountId);
+      const refreshed = await refreshAccount();
+      if (refreshed.sessionEnded) {
+        focusTarget = null;
+        return;
+      }
+      appendNewBalance();
     } else if (result.kind === "api-error") {
       attempts.markDefinitive();
-      const scenario = TRANSFER_ERROR_SCENARIOS[result.code] ?? "E8";
-      // E6 e E21: a lista recarrega antes do popup, para o foco cair numa caixa já pronta.
-      if (scenario === "E6" || scenario === "E21") await loadAccounts();
-      showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }), {
-        backToForm: true,
-      });
+      showErrorDialog(
+        errorDialogFor(transferErrorScenario(result.code), {
+          apiMessage: result.error,
+        }),
+        { backToForm: true },
+      );
       focusTarget = insufficientClose;
+      const refreshed = await refreshAccount();
+      if (refreshed.sessionEnded) {
+        focusTarget = null;
+        return;
+      }
+      renderSourceBalance();
     } else {
       // E9: continua na revisão; "Confirmar" reutiliza a mesma Idempotency-Key.
       attempts.markCommunicationFailure();
@@ -835,23 +847,20 @@ transferConfirm.addEventListener("click", async () => {
     }
   } finally {
     transferring = false;
-    updateTransferControls();
-    focusTarget.focus();
+    if (account !== null) updateTransferControls();
+    if (focusTarget !== null) focusTarget.focus();
   }
 });
 
-// FR5.8: o novo saldo vem da lista recarregada por loadAccounts, sem chamada nova.
-function appendNewBalance(fromAccountId) {
-  const origin =
-    accountsState === "ready"
-      ? accounts.find((account) => account.id === fromAccountId)
-      : undefined;
+// FR6.4: o novo saldo vem da conta recarregada por GET /me.
+function appendNewBalance() {
   const item = document.createElement("li");
   item.textContent =
-    origin === undefined
+    account === null
       ? MSG_NEW_BALANCE_UNAVAILABLE
-      : `Novo saldo da origem: ${formatCents(origin.balanceCents)}`;
+      : `Novo saldo da origem: ${formatCents(account.balanceCents)}`;
   receiptList.append(item);
+  renderSourceBalance();
 }
 
 // Fecha o popup (botão, Enter, Espaço ou Esc), sem limpar nenhum campo.
@@ -859,7 +868,7 @@ insufficientClose.addEventListener("click", () => {
   insufficientDialog.close();
 });
 
-// FR5.10: Tab e Shift+Tab ficam dentro do popup.
+// Tab e Shift+Tab ficam dentro do popup.
 insufficientDialog.addEventListener("keydown", (event) => {
   if (event.key !== "Tab") return;
   const focusable = [
@@ -889,10 +898,11 @@ insufficientDialog.addEventListener("close", () => {
   }
   dialogBackToForm = false;
   const target = FOCUS_TARGETS[dialogFocus]?.();
-  if (target) target.focus();
+  dialogFocus = "";
+  if (target && !target.closest("[hidden]")) target.focus();
 });
 
-// FR5.7: valores rápidos somam ao campo; Revisar e Confirmar continuam obrigatórios.
+// Valores rápidos somam ao campo; Revisar e Confirmar continuam obrigatórios.
 for (const button of document.querySelectorAll("[data-quick-amount]")) {
   button.addEventListener("click", () => {
     const result = addToAmountText(
@@ -909,7 +919,7 @@ for (const button of document.querySelectorAll("[data-quick-amount]")) {
   });
 }
 
-// FR5.12: "Limpar" apaga o campo e a mensagem de valor.
+// "Limpar" apaga o campo de valor e a mensagem.
 amountClear.addEventListener("click", () => {
   amountInput.value = "";
   showMessage(transferMessage, "", false);
@@ -922,103 +932,50 @@ $("transfer-again").addEventListener("click", () => {
 
 // ---------- Encerrar conta ----------
 
-let chosenClose = "";
-
-// FR5.2: só contas ativas e o saldo da conta escolhida.
-function renderCloseSelect() {
-  clearChildren(closeSelect);
-  if (!accountsReady) {
-    closeSelect.append(new Option(MSG_ACCOUNTS_FIRST, ""));
-    closeSelect.disabled = true;
-    closeSubmit.disabled = true;
-    closeBalance.textContent = "";
-    closeEmpty.hidden = true;
-    return;
-  }
-  const active = activeAccounts(accounts);
-  // FR5.6: sem conta ativa, estado vazio e nada a escolher nem a encerrar.
-  if (closeScreenState(accounts).empty) {
-    chosenClose = "";
-    closeSelect.disabled = true;
-    closeSubmit.disabled = true;
-    closeBalance.textContent = "";
-    closeEmpty.hidden = false;
-    return;
-  }
-  closeEmpty.hidden = true;
-  if (!active.some((account) => account.id === chosenClose)) chosenClose = "";
-  closeSelect.append(new Option("Escolha uma conta", ""));
-  for (const account of active) {
-    closeSelect.append(new Option(labelOf(account.id), account.id));
-  }
-  closeSelect.value = chosenClose;
-  closeSelect.disabled = closing;
-  closeSubmit.disabled = closing;
-  const chosen = active.find((account) => account.id === chosenClose);
-  closeBalance.textContent =
-    chosen === undefined ? "" : `Saldo: ${formatCents(chosen.balanceCents)}`;
+function renderClose() {
+  if (account === null) return;
+  closeAccountText.textContent = sessionLabel();
+  closeBalance.textContent = `Saldo: ${formatCents(account.balanceCents)}`;
+  closeSubmit.disabled = closing || isClosed(account);
 }
 
-closeSelect.addEventListener("change", () => {
-  chosenClose = closeSelect.value;
+async function openClose() {
   showMessage(closeMessage, "", false);
-  renderCloseSelect();
-});
-
-function openClose() {
-  showMessage(closeMessage, "", false);
-  // FR5.1: com sessão ativa, a conta da sessão já vem escolhida.
-  chosenClose =
-    sessionAccount !== null && !sessionIsClosed() ? sessionAccount.id : "";
+  renderClose();
   showScreen("close");
-  if (accountsReady) {
-    renderCloseSelect();
-  } else {
-    renderCloseSelect();
-    loadAccounts();
-  }
+  const result = await refreshAccount();
+  if (result.sessionEnded || account === null) return;
+  renderClose();
 }
 
 closeForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (closing || !accountsReady) return;
+  if (closing || account === null) return;
   showMessage(closeMessage, "", false);
 
-  const account = activeAccounts(accounts).find(
-    (item) => item.id === closeSelect.value,
-  );
-  if (account === undefined) {
-    showErrorDialog(
-      errorDialogFor("E19", {
-        apiMessage: "Escolha a conta que será encerrada.",
-        focus: "close-account",
-      }),
-    );
-    return;
-  }
-  // FR5.3: saldo diferente de zero nunca chega à API.
+  // FR7.3: saldo diferente de zero nunca chega à API.
   if (account.balanceCents !== 0) {
     showErrorDialog(errorDialogFor("E17"));
     return;
   }
 
-  pendingClose = account;
-  closeConfirmText.textContent = `Encerrar a conta ${labelOf(account.id)}? Ela não poderá mais enviar nem receber transferências. O extrato continua disponível.`;
+  pendingClose = true;
+  closeConfirmText.textContent = `Encerrar a conta ${sessionLabel()}? Ela não poderá mais enviar nem receber transferências. O extrato continua disponível.`;
   closeConfirmDialog.showModal();
   closeConfirmCancel.focus();
 });
 
 closeConfirmCancel.addEventListener("click", () => {
-  pendingClose = null;
+  pendingClose = false;
   closeConfirmDialog.close();
 });
 
 // Esc fecha a confirmação sem enviar nada.
 closeConfirmDialog.addEventListener("cancel", () => {
-  pendingClose = null;
+  pendingClose = false;
 });
 
-// FR5.5: Tab e Shift+Tab ficam dentro da confirmação.
+// Tab e Shift+Tab ficam dentro da confirmação.
 closeConfirmDialog.addEventListener("keydown", (event) => {
   if (event.key !== "Tab") return;
   const focusable = [...closeConfirmDialog.querySelectorAll("button")].filter(
@@ -1039,31 +996,23 @@ closeConfirmDialog.addEventListener("keydown", (event) => {
 
 // Ao fechar (Confirmar, Cancelar ou Esc), o foco volta ao botão "Encerrar".
 closeConfirmDialog.addEventListener("close", () => {
-  if (!insufficientDialog.open) closeSubmit.focus();
+  if (!insufficientDialog.open && isVisible("close")) closeSubmit.focus();
 });
 
 closeConfirmOk.addEventListener("click", async () => {
-  if (closing || pendingClose === null) return;
-  const account = pendingClose;
-  pendingClose = null;
+  if (closing || !pendingClose || account === null) return;
+  pendingClose = false;
   closing = true;
   closeConfirmDialog.close();
   updateBusy();
   closeSubmit.disabled = true;
-  closeSelect.disabled = true;
-  const name = labelOf(account.id);
   try {
-    const result = await request(
-      "POST",
-      `/accounts/${encodeURIComponent(account.id)}/close`,
-    );
-    if (result.kind === "success") {
-      chosenClose = "";
-      showMessage(closeMessage, `Conta encerrada: ${name}.`, false);
-      closing = false;
-      await loadAccounts();
+    const result = await authorized("POST", "/me/close");
+    if (result.sessionEnded) return;
+    if (result.kind === "success" && isAccountView(result.data)) {
+      account = result.data;
+      showMessage(closeMessage, "Conta encerrada.", false);
     } else if (result.kind === "api-error") {
-      closing = false;
       const scenario =
         result.code === "BALANCE_NOT_ZERO"
           ? "E17"
@@ -1071,53 +1020,49 @@ closeConfirmOk.addEventListener("click", async () => {
             ? "E18"
             : "E19";
       showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }));
-      await loadAccounts();
+      const refreshed = await refreshAccount();
+      if (refreshed.sessionEnded) return;
     } else {
-      closing = false;
       showErrorDialog(errorDialogFor("E20"));
-      await loadAccounts();
+      const refreshed = await refreshAccount();
+      if (refreshed.sessionEnded) return;
     }
   } finally {
     closing = false;
-    updateBusy();
-    renderCloseSelect();
-    if (!insufficientDialog.open) closeSubmit.focus();
+    if (account !== null) {
+      updateBusy();
+      renderClose();
+      if (!insufficientDialog.open) closeSubmit.focus();
+    }
   }
 });
 
-// ---------- Navegação ----------
+// ---------- Sair ----------
 
-$("start-button").addEventListener("click", () => {
-  showScreen("accounts");
-  loadAccounts();
-});
-
-function openCreate() {
-  showMessage(createMessage, "", false);
-  createResult.hidden = true;
-  clearChildren(createResult);
-  showScreen("create");
+// FR4.3: apaga a sessão no servidor e o cookie no navegador. Se o servidor não
+// respondeu, a pessoa continua na tela e pode tentar de novo.
+async function logout() {
+  loggingIn = true; // reaproveita o bloqueio de navegação durante a chamada
+  updateBusy();
+  try {
+    const result = await request("DELETE", "/session");
+    if (result.kind === "success" || result.kind === "api-error") {
+      goToLogin();
+    } else {
+      showErrorDialog(errorDialogFor("E26"));
+    }
+  } finally {
+    loggingIn = false;
+    updateBusy();
+  }
 }
 
-startCreate.addEventListener("click", openCreate);
-
-startClose.addEventListener("click", openClose);
-
-$("menu-close").addEventListener("click", openClose);
-
-closeHome.addEventListener("click", () => {
-  if (closing) return;
-  showScreen("start");
-});
-
-createHome.addEventListener("click", () => {
-  if (creating) return;
-  showScreen("start");
-});
+// ---------- Navegação ----------
 
 $("menu-balance").addEventListener("click", () => {
   showScreen("balance");
-  loadAccounts();
+  renderBalance();
+  loadBalance();
 });
 
 $("menu-transfer").addEventListener("click", () => {
@@ -1125,21 +1070,23 @@ $("menu-transfer").addEventListener("click", () => {
 });
 
 function openHistory() {
-  if (sessionAccount === null) return;
+  if (account === null) return;
   showScreen("history");
-  loadHistory({ id: sessionAccount.id, name: sessionAccount.name });
+  loadHistory();
 }
 
 $("menu-history").addEventListener("click", openHistory);
 
-$("menu-create").addEventListener("click", openCreate);
+$("menu-close").addEventListener("click", () => {
+  openClose();
+});
 
 for (const button of document.querySelectorAll("[data-nav]")) {
   button.addEventListener("click", () => {
-    if (transferring || creating || closing) return;
+    if (transferring || checking || registering || closing || loggingIn) return;
     const target = button.getAttribute("data-nav");
     if (target === "end") {
-      endSession();
+      logout();
     } else if (target === "history") {
       openHistory();
     } else {
@@ -1150,4 +1097,14 @@ for (const button of document.querySelectorAll("[data-nav]")) {
 
 // ---------- Início ----------
 
-loadAccounts();
+// Se o cookie ainda vale (por exemplo, depois de recarregar a página), vai direto ao menu.
+// Sem sessão, a tela de login já está na página; nenhuma mensagem de erro aqui.
+async function start() {
+  const result = await request("GET", "/me");
+  if (result.kind === "success" && isAccountView(result.data)) {
+    account = result.data;
+    showMenu();
+  }
+}
+
+start();

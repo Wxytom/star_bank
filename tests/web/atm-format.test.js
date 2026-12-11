@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import { receiptLines, statementLine } from "../../public/atm-format.js";
 
-const ANA = "11111111-1111-4111-8111-111111111111";
-const BRUNO = "22222222-2222-4222-8222-222222222222";
 const DATA = "05/12/2026 15:11:00";
 
 describe("receiptLines", () => {
@@ -12,14 +9,14 @@ describe("receiptLines", () => {
     assert.deepEqual(
       receiptLines({
         amountCents: 2500,
-        fromLabel: "Ana Souza (11111111)",
-        toLabel: "Bruno Lima (22222222)",
+        fromLabel: "Ana Souza (conta 11111111)",
+        toLabel: "Bruno Lima (conta 22222222)",
         dateText: DATA,
       }),
       [
         "Valor: R$ 25,00",
-        "Origem: Ana Souza (11111111)",
-        "Destino: Bruno Lima (22222222)",
+        "Origem: Ana Souza (conta 11111111)",
+        "Destino: Bruno Lima (conta 22222222)",
         `Data: ${DATA}`,
       ],
     );
@@ -39,40 +36,35 @@ describe("receiptLines", () => {
 describe("statementLine", () => {
   const transfer = {
     id: "t1",
-    fromAccountId: ANA,
-    toAccountId: BRUNO,
     amountCents: 2500,
     createdAt: "2026-12-05T18:11:00.000Z",
   };
 
-  it("usa 'Enviada para' quando a conta é a origem", () => {
+  it("usa 'Enviada para' quando a direção é sent", () => {
     assert.equal(
       statementLine({
-        transfer,
-        accountId: ANA,
-        otherLabel: "Bruno Lima (22222222)",
+        transfer: { ...transfer, direction: "sent" },
+        otherLabel: "Bruno Lima (conta 22222222)",
         dateText: DATA,
       }),
-      `Enviada para Bruno Lima (22222222): R$ 25,00 em ${DATA}`,
+      `Enviada para Bruno Lima (conta 22222222): R$ 25,00 em ${DATA}`,
     );
   });
 
-  it("usa 'Recebida de' quando a conta é o destino", () => {
+  it("usa 'Recebida de' quando a direção é received", () => {
     assert.equal(
       statementLine({
-        transfer,
-        accountId: BRUNO,
-        otherLabel: "Ana Souza (11111111)",
+        transfer: { ...transfer, direction: "received" },
+        otherLabel: "Ana Souza (conta 11111111)",
         dateText: DATA,
       }),
-      `Recebida de Ana Souza (11111111): R$ 25,00 em ${DATA}`,
+      `Recebida de Ana Souza (conta 11111111): R$ 25,00 em ${DATA}`,
     );
   });
 
-  it("caso de borda: conta que não é a origem cai em 'Recebida de'", () => {
+  it("caso de borda: direção desconhecida cai em 'Recebida de'", () => {
     const line = statementLine({
-      transfer,
-      accountId: "outra-conta",
+      transfer: { ...transfer, direction: "outra" },
       otherLabel: "X",
       dateText: DATA,
     });

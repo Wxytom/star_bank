@@ -44,28 +44,23 @@
 
         <nav class="steps-nav" aria-label="Etapas do atendimento">
           <ol class="steps" id="steps">
-            <li data-step="start" aria-current="step">
+            <li data-step="login" aria-current="step">
               <span class="step-dot" aria-hidden="true">1</span>
-              <span class="step-name">Início</span>
-              <span class="step-flag">atual</span>
-            </li>
-            <li data-step="account">
-              <span class="step-dot" aria-hidden="true">2</span>
-              <span class="step-name">Conta</span>
+              <span class="step-name">Entrar</span>
               <span class="step-flag">atual</span>
             </li>
             <li data-step="menu">
-              <span class="step-dot" aria-hidden="true">3</span>
+              <span class="step-dot" aria-hidden="true">2</span>
               <span class="step-name">Menu</span>
               <span class="step-flag">atual</span>
             </li>
             <li data-step="operation">
-              <span class="step-dot" aria-hidden="true">4</span>
+              <span class="step-dot" aria-hidden="true">3</span>
               <span class="step-name">Operação</span>
               <span class="step-flag">atual</span>
             </li>
             <li data-step="receipt">
-              <span class="step-dot" aria-hidden="true">5</span>
+              <span class="step-dot" aria-hidden="true">4</span>
               <span class="step-name">Comprovante</span>
               <span class="step-flag">atual</span>
             </li>
@@ -74,86 +69,196 @@
       </header>
 
       <main class="atm-screen">
-        <!-- Início -->
+        <!-- Login (tela inicial) -->
         <section
-          id="screen-start"
+          id="screen-login"
           class="card screen-card"
-          aria-labelledby="start-title"
+          aria-labelledby="login-title"
         >
           <div class="card-body">
             <p class="eyebrow">Bem-vindo</p>
-            <h1 id="start-title" tabindex="-1">Caixa eletrônico Star Bank</h1>
-            <p class="lead">Escolha uma conta e faça suas operações.</p>
-            <ul class="features">
-              <li>
-                <i class="bi bi-wallet2" aria-hidden="true"></i>
-                <span>Saldo</span>
-              </li>
-              <li>
-                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                <span>Transferência</span>
-              </li>
-              <li>
-                <i class="bi bi-receipt" aria-hidden="true"></i>
-                <span>Extrato</span>
-              </li>
-              <li>
-                <i class="bi bi-person-plus" aria-hidden="true"></i>
-                <span>Nova conta</span>
-              </li>
-            </ul>
-            <div class="actions">
+            <h1 id="login-title" tabindex="-1">Caixa eletrônico Star Bank</h1>
+            <p class="lead">Entre com o número da conta e a senha.</p>
+            <p
+              id="login-notice"
+              class="message"
+              role="status"
+              data-testid="login-notice"
+              hidden
+            ></p>
+            <form id="login-form" class="panel" novalidate>
+              <div class="mb-3">
+                <span class="card-label">Agência</span>
+                <p class="card-value" data-testid="login-agency">000-1</p>
+              </div>
+              <div class="mb-3">
+                <label for="login-number" class="form-label"
+                  >Número da conta</label
+                >
+                <input
+                  id="login-number"
+                  name="accountNumber"
+                  type="text"
+                  class="form-control"
+                  inputmode="numeric"
+                  autocomplete="username"
+                  data-testid="login-number"
+                />
+              </div>
+              <div class="mb-3">
+                <label for="login-password" class="form-label">Senha</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  class="form-control"
+                  autocomplete="current-password"
+                  data-testid="login-password"
+                />
+              </div>
               <button
                 type="button"
-                id="start-button"
-                class="btn btn-primary"
-                data-testid="start"
+                id="login-password-toggle"
+                class="btn btn-outline-secondary btn-eye mb-3"
+                aria-controls="login-password"
+                aria-pressed="false"
+                data-testid="login-password-toggle"
               >
-                Iniciar
+                <i
+                  id="login-password-toggle-icon"
+                  class="bi bi-eye"
+                  aria-hidden="true"
+                ></i>
+                <span id="login-password-toggle-text">Mostrar senha</span>
               </button>
-              <button
-                type="button"
-                id="start-create"
-                class="btn btn-outline-primary"
-                data-testid="start-create"
-              >
-                <i class="bi bi-person-plus" aria-hidden="true"></i>
-                <span>Criar conta</span>
-              </button>
-              <button
-                type="button"
-                id="start-close"
-                class="btn btn-outline-primary"
-                data-testid="start-close"
-              >
-                <i class="bi bi-x-circle" aria-hidden="true"></i>
-                <span>Encerrar conta</span>
-              </button>
-            </div>
+              <div class="actions">
+                <button
+                  type="submit"
+                  id="login-submit"
+                  class="btn btn-primary"
+                  data-testid="login-submit"
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  id="login-create"
+                  class="btn btn-outline-primary"
+                  data-testid="login-create"
+                >
+                  <i class="bi bi-person-plus" aria-hidden="true"></i>
+                  <span>Não tem conta? Criar conta</span>
+                </button>
+              </div>
+            </form>
           </div>
         </section>
 
-        <!-- Escolha da conta -->
+        <!-- Cadastro -->
         <section
-          id="screen-accounts"
+          id="screen-register"
           class="card screen-card"
-          aria-labelledby="accounts-title"
+          aria-labelledby="register-title"
           hidden
         >
           <div class="card-body">
-            <h2 id="accounts-title" tabindex="-1">Escolha a conta</h2>
-            <p id="accounts-notice" class="message" role="status" hidden></p>
-            <p id="accounts-status" class="status" aria-live="polite"></p>
-            <button
-              type="button"
-              id="accounts-retry"
-              class="btn btn-primary"
-              data-testid="accounts-retry"
-              hidden
-            >
-              Tentar de novo
-            </button>
-            <ul id="accounts-list" class="list-group account-list"></ul>
+            <h2 id="register-title" tabindex="-1">Criar conta fictícia</h2>
+            <form id="register-form" class="panel" novalidate>
+              <div class="mb-3">
+                <label for="holder-name" class="form-label"
+                  >Nome do titular</label
+                >
+                <input
+                  id="holder-name"
+                  name="holderName"
+                  type="text"
+                  class="form-control"
+                  autocomplete="off"
+                  data-testid="register-holder"
+                />
+              </div>
+              <div class="mb-3">
+                <label for="initial-balance" class="form-label"
+                  >Saldo inicial em reais (por exemplo 123,45)</label
+                >
+                <input
+                  id="initial-balance"
+                  name="initialBalance"
+                  type="text"
+                  class="form-control"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  data-testid="register-balance"
+                />
+              </div>
+              <div class="mb-3">
+                <label for="register-password" class="form-label">Senha</label>
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  class="form-control"
+                  autocomplete="new-password"
+                  aria-describedby="register-password-help"
+                  data-testid="register-password"
+                />
+                <p id="register-password-help" class="form-text">
+                  Exatamente 14 letras ou números, sem símbolos. Maiúsculas e
+                  minúsculas fazem diferença.
+                </p>
+              </div>
+              <div class="mb-3">
+                <label for="register-password-confirmation" class="form-label"
+                  >Confirme a senha</label
+                >
+                <input
+                  id="register-password-confirmation"
+                  name="passwordConfirmation"
+                  type="password"
+                  class="form-control"
+                  autocomplete="new-password"
+                  data-testid="register-password-confirmation"
+                />
+              </div>
+              <button
+                type="button"
+                id="register-password-toggle"
+                class="btn btn-outline-secondary btn-eye mb-3"
+                aria-controls="register-password register-password-confirmation"
+                aria-pressed="false"
+                data-testid="register-password-toggle"
+              >
+                <i
+                  id="register-password-toggle-icon"
+                  class="bi bi-eye"
+                  aria-hidden="true"
+                ></i>
+                <span id="register-password-toggle-text">Mostrar senha</span>
+              </button>
+              <ul class="list-group list-group-flush detail-list">
+                <li>Agência: 000-1</li>
+                <li id="register-opened-on">Data de abertura: hoje</li>
+              </ul>
+              <div class="actions">
+                <button
+                  type="submit"
+                  id="register-submit"
+                  class="btn btn-primary"
+                  data-testid="register-submit"
+                >
+                  Criar conta
+                </button>
+                <button
+                  type="button"
+                  id="register-back"
+                  class="btn btn-outline-primary"
+                  data-testid="register-back"
+                >
+                  <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                  <span>Voltar ao login</span>
+                </button>
+              </div>
+            </form>
           </div>
         </section>
 
@@ -200,15 +305,6 @@
               </button>
               <button
                 type="button"
-                id="menu-create"
-                class="btn btn-outline-primary btn-tile"
-                data-testid="menu-create"
-              >
-                <i class="bi bi-person-plus" aria-hidden="true"></i>
-                <span>Criar conta fictícia</span>
-              </button>
-              <button
-                type="button"
                 id="menu-close"
                 class="btn btn-outline-primary btn-tile"
                 data-testid="menu-close"
@@ -233,7 +329,7 @@
                 data-testid="menu-end"
               >
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
+                <span>Sair</span>
               </button>
             </div>
           </div>
@@ -278,7 +374,7 @@
                 data-testid="balance-end"
               >
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
+                <span>Sair</span>
               </button>
             </div>
           </div>
@@ -306,8 +402,8 @@
                   aria-labelledby="from-account-label"
                 ></p>
                 <p id="from-account-help" class="form-text">
-                  Para usar outra conta de origem, encerre a sessão e entre na
-                  conta desejada.
+                  Para usar outra conta de origem, saia e entre na conta
+                  desejada.
                 </p>
               </div>
               <div class="source-balance">
@@ -334,13 +430,21 @@
               </div>
               <div class="mb-3">
                 <label for="to-account" class="form-label"
-                  >Conta de destino</label
+                  >Número da conta de destino</label
                 >
-                <select
+                <input
                   id="to-account"
-                  name="toAccountId"
-                  class="form-select"
-                ></select>
+                  name="toAccountNumber"
+                  type="text"
+                  class="form-control"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  aria-describedby="to-agency"
+                  data-testid="to-account"
+                />
+                <p id="to-agency" class="form-text" data-testid="to-agency">
+                  Agência 000-1
+                </p>
               </div>
               <div class="mb-3">
                 <label for="amount" class="form-label"
@@ -353,6 +457,7 @@
                   class="form-control"
                   inputmode="decimal"
                   autocomplete="off"
+                  data-testid="amount"
                 />
               </div>
               <div
@@ -420,6 +525,7 @@
               <ul
                 id="review-lines"
                 class="list-group list-group-flush detail-list"
+                data-testid="review-lines"
               ></ul>
               <div class="actions">
                 <button
@@ -487,7 +593,7 @@
                 data-testid="transfer-end"
               >
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
+                <span>Sair</span>
               </button>
             </div>
           </div>
@@ -531,94 +637,7 @@
                 data-testid="history-end"
               >
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Criar conta -->
-        <section
-          id="screen-create"
-          class="card screen-card"
-          aria-labelledby="create-title"
-          hidden
-        >
-          <div class="card-body">
-            <h2 id="create-title" tabindex="-1">Criar conta fictícia</h2>
-            <form id="create-form" class="panel" novalidate>
-              <div class="mb-3">
-                <label for="holder-name" class="form-label"
-                  >Nome do titular</label
-                >
-                <input
-                  id="holder-name"
-                  name="holderName"
-                  type="text"
-                  class="form-control"
-                  autocomplete="off"
-                />
-              </div>
-              <div class="mb-3">
-                <label for="initial-balance" class="form-label"
-                  >Saldo inicial em reais (por exemplo 123,45)</label
-                >
-                <input
-                  id="initial-balance"
-                  name="initialBalance"
-                  type="text"
-                  class="form-control"
-                  inputmode="decimal"
-                  autocomplete="off"
-                />
-              </div>
-              <div class="actions">
-                <button
-                  type="submit"
-                  id="create-submit"
-                  class="btn btn-primary"
-                  data-testid="create-submit"
-                >
-                  Criar conta
-                </button>
-              </div>
-            </form>
-            <p id="create-message" class="message" aria-live="polite"></p>
-            <ul
-              id="create-result"
-              class="list-group list-group-flush detail-list"
-              hidden
-            ></ul>
-            <div class="screen-nav">
-              <button
-                type="button"
-                id="create-home"
-                class="btn btn-outline-primary"
-                data-testid="create-home"
-                hidden
-              >
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <span>Voltar ao início</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline-primary"
-                data-nav="menu"
-                data-testid="create-menu"
-                id="create-menu-back"
-              >
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <span>Voltar ao menu</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline-danger"
-                data-nav="end"
-                data-testid="create-end"
-                id="create-end-button"
-              >
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
+                <span>Sair</span>
               </button>
             </div>
           </div>
@@ -635,26 +654,16 @@
             <h2 id="close-title" tabindex="-1">Encerrar conta</h2>
             <form id="close-form" class="panel" novalidate>
               <div class="mb-3">
-                <label for="close-account" class="form-label"
-                  >Conta a encerrar</label
+                <span class="form-label" id="close-account-label"
+                  >Conta a encerrar</span
                 >
-                <select
+                <p
                   id="close-account"
-                  name="accountId"
-                  class="form-select"
-                  data-testid="close-account"
-                ></select>
+                  class="from-account"
+                  aria-labelledby="close-account-label"
+                ></p>
               </div>
               <p id="close-balance" class="status" aria-live="polite"></p>
-              <p
-                id="close-empty"
-                class="message"
-                role="status"
-                data-testid="close-empty"
-                hidden
-              >
-                Não há contas ativas para encerrar.
-              </p>
               <div class="actions">
                 <button
                   type="submit"
@@ -675,20 +684,9 @@
             <div class="screen-nav">
               <button
                 type="button"
-                id="close-home"
-                class="btn btn-outline-primary"
-                data-testid="close-home"
-                hidden
-              >
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <span>Voltar ao início</span>
-              </button>
-              <button
-                type="button"
                 class="btn btn-outline-primary"
                 data-nav="menu"
                 data-testid="close-menu"
-                id="close-menu-back"
               >
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 <span>Voltar ao menu</span>
@@ -698,10 +696,9 @@
                 class="btn btn-outline-danger"
                 data-nav="end"
                 data-testid="close-end"
-                id="close-end-button"
               >
                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                <span>Encerrar sessão</span>
+                <span>Sair</span>
               </button>
             </div>
           </div>

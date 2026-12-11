@@ -1,17 +1,13 @@
-// Opções da caixa de destino: a conta de origem não pode ser o destino (FR5.1).
-// Função pura, sem página e sem rede.
+// Número da conta de destino (FR6.2): 8 dígitos, texto, pode começar com zero.
+// Funções puras, sem página e sem rede. A existência do destino quem confere é o servidor.
 
-// FR6.3: destino só com contas ativas diferentes da origem (a da sessão).
-export function transferDestinations(accounts, originId) {
-  return accounts.filter(
-    (account) => account.status !== "closed" && account.id !== originId,
-  );
+const ACCOUNT_NUMBER_PATTERN = /^[0-9]{8}$/;
+
+/** Tira os espaços das pontas do que a pessoa digitou. */
+export function cleanAccountNumber(text) {
+  return typeof text === "string" ? text.trim() : "";
 }
 
-export function destinationAccounts(accounts, fromAccountId) {
-  if (fromAccountId === undefined || fromAccountId === null) {
-    return [...accounts];
-  }
-  if (fromAccountId === "") return [...accounts];
-  return accounts.filter((account) => account.id !== fromAccountId);
+export function isAccountNumber(text) {
+  return ACCOUNT_NUMBER_PATTERN.test(text);
 }

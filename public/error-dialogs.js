@@ -1,38 +1,47 @@
-// Mapa dos cenários de erro (E1 a E16, FR8.5) para o popup Star Bank.
+// Mapa dos cenários de erro (E1 a E26, FR8.4, FR9.5) para o popup Star Bank.
 // Função pura: sem página e sem rede. O foco é uma chave que o app.js liga a um elemento.
 
 export const MSG_COMMUNICATION =
   "Não foi possível falar com a API. Confira se o servidor está rodando.";
 export const MSG_INVALID_AMOUNT =
   "Informe o valor em reais com até duas casas depois da vírgula, por exemplo 123,45.";
-export const MSG_CHOOSE_ACCOUNTS = "Escolha a conta de origem e a de destino.";
-// FR6.4: com a origem fixa na conta da sessão, só o destino pode faltar.
-export const MSG_CHOOSE_DESTINATION = "Escolha uma conta de destino.";
+export const MSG_CHOOSE_DESTINATION =
+  "Informe o número da conta de destino, com 8 dígitos.";
 export const MSG_TRANSFER_UNCONFIRMED =
   "Não foi possível confirmar a transferência. Tente de novo; ela não será duplicada.";
-export const MSG_CREATE_UNCONFIRMED =
-  "Não foi possível confirmar a criação. Confira a lista de contas antes de enviar de novo, porque a conta pode ter sido criada.";
+export const MSG_REGISTER_UNCONFIRMED =
+  "Não foi possível confirmar o cadastro. Tente criar a conta de novo.";
 export const MSG_INSUFFICIENT_BALANCE =
   "Saldo insuficiente na conta de origem.";
 export const MSG_SAME_ACCOUNT =
-  "A conta de origem e a de destino devem ser diferentes.";
+  "A conta de destino deve ser diferente da origem.";
+export const MSG_DESTINATION_UNAVAILABLE = "Conta de destino indisponível.";
 export const MSG_HOLDER_NAME =
   "Informe o nome do titular, com até 100 caracteres.";
-export const MSG_ACCOUNT_NOT_FOUND = "Conta não encontrada.";
+export const MSG_INVALID_PASSWORD =
+  "A senha precisa ter exatamente 14 letras ou números.";
+export const MSG_PASSWORD_MISMATCH =
+  "A confirmação da senha é diferente da senha.";
+export const MSG_INVALID_CREDENTIALS = "Número da conta ou senha inválidos.";
+export const MSG_SESSION_ENDED = "Sua sessão terminou. Entre de novo.";
+export const MSG_LOGOUT_FAILED =
+  "Não foi possível encerrar a sessão. Tente de novo.";
 
 const TITLE_CHECK = "Confira os dados";
 const TITLE_TRANSFER = "Não foi possível transferir";
-const TITLE_CREATE = "Não foi possível criar a conta";
-const TITLE_ACCOUNTS = "Não foi possível carregar as contas";
+const TITLE_REGISTER = "Não foi possível criar a conta";
+const TITLE_LOGIN = "Não foi possível entrar";
+const TITLE_ACCOUNT = "Não foi possível carregar a conta";
 const TITLE_HISTORY = "Não foi possível carregar o extrato";
-const TITLE_BALANCE = "Não foi possível carregar o saldo";
+const TITLE_LOGOUT = "Não foi possível sair";
 
 export const MSG_BALANCE_NOT_ZERO =
   "A conta só pode ser encerrada com saldo zero. Transfira o saldo antes de encerrar.";
 export const MSG_ALREADY_CLOSED = "Esta conta já está encerrada.";
 export const MSG_CLOSE_UNCONFIRMED =
-  "Não foi possível confirmar o encerramento. Confira a lista de contas antes de tentar de novo.";
-export const MSG_ACCOUNT_CLOSED = "A conta de origem está encerrada.";
+  "Não foi possível confirmar o encerramento. Confira o estado da conta antes de tentar de novo.";
+export const MSG_ACCOUNT_CLOSED =
+  "A conta da sessão está encerrada. Ela só consulta saldo e extrato.";
 
 const TITLE_CLOSE = "Não foi possível encerrar a conta";
 
@@ -47,11 +56,8 @@ export function errorDialogFor(scenario, detail = {}) {
     case "E1":
       return {
         title: TITLE_CHECK,
-        message:
-          detail.fromEmpty === true
-            ? MSG_CHOOSE_ACCOUNTS
-            : MSG_CHOOSE_DESTINATION,
-        focus: detail.fromEmpty === true ? "from" : "to",
+        message: apiText(detail, MSG_CHOOSE_DESTINATION),
+        focus: "to",
       };
     case "E2":
     case "E3":
@@ -68,14 +74,12 @@ export function errorDialogFor(scenario, detail = {}) {
       };
     case "E5":
       return { title: TITLE_TRANSFER, message: MSG_SAME_ACCOUNT, focus: "to" };
-    case "E6": {
-      const message = apiText(detail, MSG_ACCOUNT_NOT_FOUND);
+    case "E6":
       return {
         title: TITLE_TRANSFER,
-        message,
-        focus: message.toLowerCase().includes("destino") ? "to" : "from",
+        message: apiText(detail, MSG_DESTINATION_UNAVAILABLE),
+        focus: "to",
       };
-    }
     case "E7":
     case "E8":
       return {
@@ -96,36 +100,34 @@ export function errorDialogFor(scenario, detail = {}) {
         focus: "balance",
       };
     case "E11":
-      return { title: TITLE_CREATE, message: MSG_HOLDER_NAME, focus: "holder" };
+      return {
+        title: TITLE_REGISTER,
+        message: MSG_HOLDER_NAME,
+        focus: "holder",
+      };
     case "E12":
       return {
-        title: TITLE_CREATE,
-        message: apiText(detail, MSG_CREATE_UNCONFIRMED),
+        title: TITLE_REGISTER,
+        message: apiText(detail, MSG_REGISTER_UNCONFIRMED),
         focus: "holder",
       };
     case "E13":
       return {
-        title: TITLE_CREATE,
-        message: MSG_CREATE_UNCONFIRMED,
+        title: TITLE_REGISTER,
+        message: MSG_REGISTER_UNCONFIRMED,
         focus: "holder",
       };
     case "E14":
       return {
-        title: TITLE_ACCOUNTS,
+        title: TITLE_ACCOUNT,
         message: apiText(detail, MSG_COMMUNICATION),
-        focus: detail.screen === "balance" ? "retry-balance" : "retry-accounts",
+        focus: detail.screen === "balance" ? "retry-balance" : "to",
       };
     case "E15":
       return {
         title: TITLE_HISTORY,
         message: apiText(detail, MSG_COMMUNICATION),
         focus: "retry-history",
-      };
-    case "E16":
-      return {
-        title: TITLE_BALANCE,
-        message: MSG_ACCOUNT_NOT_FOUND,
-        focus: "menu-balance",
       };
     case "E17":
       return {
@@ -143,8 +145,7 @@ export function errorDialogFor(scenario, detail = {}) {
       return {
         title: TITLE_CLOSE,
         message: apiText(detail, MSG_CLOSE_UNCONFIRMED),
-        focus:
-          detail.focus === "close-account" ? "close-account" : "close-submit",
+        focus: "close-submit",
       };
     case "E20":
       return {
@@ -160,6 +161,36 @@ export function errorDialogFor(scenario, detail = {}) {
         focus: message.toLowerCase().includes("destino") ? "to" : "from",
       };
     }
+    case "E22":
+      return {
+        title: TITLE_CHECK,
+        message: MSG_INVALID_PASSWORD,
+        focus: "password",
+      };
+    case "E23":
+      return {
+        title: TITLE_CHECK,
+        message: MSG_PASSWORD_MISMATCH,
+        focus: "password-confirmation",
+      };
+    case "E24":
+      return {
+        title: TITLE_LOGIN,
+        message: apiText(detail, MSG_INVALID_CREDENTIALS),
+        focus: "login-number",
+      };
+    case "E25":
+      return {
+        title: TITLE_LOGIN,
+        message: MSG_COMMUNICATION,
+        focus: "login-number",
+      };
+    case "E26":
+      return {
+        title: TITLE_LOGOUT,
+        message: MSG_LOGOUT_FAILED,
+        focus: "logout",
+      };
     default:
       return {
         title: TITLE_TRANSFER,

@@ -1,53 +1,38 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import {
-  destinationAccounts,
-  transferDestinations,
+  cleanAccountNumber,
+  isAccountNumber,
 } from "../../public/transfer-accounts.js";
 
-const ana = { id: "a1", holderName: "Ana Souza", balanceCents: 1000 };
-const bruno = { id: "b2", holderName: "Bruno Lima", balanceCents: 2000 };
-const carla = { id: "c3", holderName: "Carla Dias", balanceCents: 3000 };
-
-describe("destinationAccounts", () => {
-  it("tira a conta de origem e mantém a ordem das outras", () => {
-    assert.deepEqual(destinationAccounts([ana, bruno, carla], "b2"), [
-      ana,
-      carla,
-    ]);
+describe("isAccountNumber", () => {
+  it("aceita 8 dígitos, inclusive começando com zero", () => {
+    assert.equal(isAccountNumber("12345678"), true);
+    assert.equal(isAccountNumber("04815162"), true);
   });
 
-  it("sem origem devolve todas as contas", () => {
-    assert.deepEqual(destinationAccounts([ana, bruno], ""), [ana, bruno]);
+  it("recusa menos e mais de 8 dígitos", () => {
+    assert.equal(isAccountNumber("1234567"), false);
+    assert.equal(isAccountNumber("123456789"), false);
+    assert.equal(isAccountNumber(""), false);
   });
 
-  it("origem que não está na lista devolve todas as contas", () => {
-    assert.deepEqual(destinationAccounts([ana, bruno], "zzz"), [ana, bruno]);
-  });
-
-  it("lista vazia devolve lista vazia", () => {
-    assert.deepEqual(destinationAccounts([], "a1"), []);
+  it("recusa letras, sinais e espaços no meio", () => {
+    assert.equal(isAccountNumber("1234567a"), false);
+    assert.equal(isAccountNumber("1234-678"), false);
+    assert.equal(isAccountNumber("1234 5678"), false);
+    assert.equal(isAccountNumber("-1234567"), false);
   });
 });
 
-describe("transferDestinations", () => {
-  const encerrada = { ...carla, status: "closed" };
-  const ativa = (account) => ({ ...account, status: "active" });
-
-  it("tira a origem e as contas encerradas e mantém a ordem", () => {
-    const dias = ativa({ id: "d4", holderName: "Davi Melo", balanceCents: 0 });
-    assert.deepEqual(
-      transferDestinations([ativa(ana), ativa(bruno), encerrada, dias], "b2"),
-      [ativa(ana), dias],
-    );
+describe("cleanAccountNumber", () => {
+  it("tira os espaços das pontas e mantém o resto", () => {
+    assert.equal(cleanAccountNumber("  04815162 "), "04815162");
+    assert.equal(cleanAccountNumber("1234 5678"), "1234 5678");
   });
 
-  it("lista só com a origem e contas encerradas dá lista vazia", () => {
-    assert.deepEqual(transferDestinations([ativa(ana), encerrada], "a1"), []);
-  });
-
-  it("lista vazia dá lista vazia", () => {
-    assert.deepEqual(transferDestinations([], "a1"), []);
+  it("valor que não é texto vira texto vazio", () => {
+    assert.equal(cleanAccountNumber(undefined), "");
+    assert.equal(cleanAccountNumber(12345678), "");
   });
 });

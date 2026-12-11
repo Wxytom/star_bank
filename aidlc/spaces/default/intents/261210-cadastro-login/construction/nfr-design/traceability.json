@@ -1,0 +1,49 @@
+{
+  "stage": "nfr-design",
+  "upstream_ids": [
+    "NFR3",
+    "NFR1",
+    "NFR2",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "security-design.md seção 3: requireSession em toda rota autenticada, revalidação sem renovar antes da transferência, conta só de res.locals, isolamento entre contas"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "security-design.md seção 1: ADR-001 pacote argon2, PASSWORD_HASH_OPTIONS m=19456 t=2 p=1, salt de 16 bytes; performance-design.md orçamento abaixo de 1 s"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "security-design.md seção 2: randomBytes(32) em base64url, cookie HttpOnly SameSite=Strict Path=/, no máximo um sb_session aceito, identificador novo a cada login"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "security-design.md seção 1: hash simulado e verificação única nos três casos de D3, resposta montada por uma só função"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "observability-design.md: lista fechada de pontos de log; security-design.md seção 4: log de erro 500 só com code, name e frames, sem mensagem nem pilha bruta"
+    },
+    {
+      "id": "NFR6",
+      "status": "Deferred",
+      "target": "Build and Test: visual, acessibilidade, encerramento e idempotência preservados; sem regra de senha, sessão ou autorização a desenhar aqui"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "security-design.md seção 3: jsonBody depois de requireSession nas rotas com corpo, ausente nas rotas sem corpo"
+    }
+  ]
+}

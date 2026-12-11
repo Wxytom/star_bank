@@ -1,16 +1,29 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { listAccounts, resetAccountStore } from "./account-service.js";
-import { getTransfer, listAccountTransfers } from "./history-service.js";
+import type { Account } from "../models/account.js";
+import { createAccount } from "./account-creation-service.js";
+import { findAccountById, resetAccountStore } from "./account-service.js";
+import { getMyTransfer, listMyTransfers } from "./history-service.js";
 import {
   listTransfers,
   resetTransferStore,
   transfer,
 } from "./transfer-service.js";
 
-const ANA = "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e01";
-const BRUNO = "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e02";
-const CARLA = "3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5e03";
+const PASSWORD = "Teste123Senha4";
+
+let ana: Account;
+let bruno: Account;
+let carla: Account;
+
+function newAccount(holderName: string, initialBalanceCents: number) {
+  return createAccount({
+    holderName,
+    initialBalanceCents,
+    password: PASSWORD,
+    passwordConfirmation: PASSWORD,
+  });
+}
 
 function codeOf(fn: () => unknown): unknown {
   try {
@@ -22,88 +35,110 @@ function codeOf(fn: () => unknown): unknown {
 }
 
 describe("history-service", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     resetAccountStore();
     resetTransferStore();
+    ana = await newAccount("Ana", 100000);
+    bruno = await newAccount("Bruno", 50000);
+    carla = await newAccount("Carla", 0);
   });
 
-  it("busca uma transferência existente com os cinco campos", () => {
+  it("busca uma transferência de que a conta faz parte, com os campos de D6", () => {
     const created = transfer({
       idempotencyKey: "chave-1",
-      fromAccountId: ANA,
-      toAccountId: BRUNO,
+      fromAccountId: ana.id,
+      toAccountNumber: bruno.accountNumber,
       amountCents: 1000,
     });
-    const found = getTransfer(created.id);
+    const found = getMyTransfer(ana.id, created.id);
     assert.deepEqual(Object.keys(found).sort(), [
       "amountCents",
+      "counterparty",
       "createdAt",
-      "fromAccountId",
+      "direction",
       "id",
-      "toAccountId",
     ]);
-    assert.deepEqual(found, created);
+    assert.equal(found.direction, "sent");
+    assert.equal(getMyTransfer(bruno.id, created.id).direction, "received");
   });
 
-  it("id de transferência inexistente dá TRANSFER_NOT_FOUND", () => {
-    assert.equal(
-      codeOf(() => getTransfer("3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5eff")),
-      "TRANSFER_NOT_FOUND",
-    );
+  it("transferência inexistente e transferência de outras contas dão o mesmo erro (FR7.4)", () => {
+    const created = transfer({
+      idempotencyKey: "chave-1",
+      fromAccountId: ana.id,
+      toAccountNumber: bruno.accountNumber,
+      amountCents: 1000,
+    });
+    const fail = (id: string) => {
+      try {
+        getMyTransfer(carla.id, id);
+      } catch (error) {
+        const { code, message } = error as { code: string; message: string };
+        return { code, message };
+      }
+      return undefined;
+    };
+    const alheia = fail(created.id);
+    const inexistente = fail("3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5eff");
+    assert.equal(alheia?.code, "TRANSFER_NOT_FOUND");
+    assert.deepEqual(alheia, inexistente);
   });
 
-  it("histórico de Bruno traz enviadas e recebidas, a mais recente primeiro", () => {
+  it("o extrato de Bruno traz enviadas e recebidas, a mais recente primeiro", () => {
     const first = transfer({
       idempotencyKey: "chave-1",
-      fromAccountId: ANA,
-      toAccountId: BRUNO,
+      fromAccountId: ana.id,
+      toAccountNumber: bruno.accountNumber,
       amountCents: 1000,
     });
     const second = transfer({
       idempotencyKey: "chave-2",
-      fromAccountId: BRUNO,
-      toAccountId: CARLA,
+      fromAccountId: bruno.id,
+      toAccountNumber: carla.accountNumber,
       amountCents: 500,
     });
-    const history = listAccountTransfers(BRUNO);
     assert.deepEqual(
-      history.map((item) => item.id),
+      listMyTransfers(bruno.id).map((item) => item.id),
       [second.id, first.id],
     );
   });
 
-  it("conta sem transferências devolve lista vazia", () => {
+  it("o extrato só traz transferências da própria conta; sem nenhuma, a lista é vazia", () => {
     transfer({
       idempotencyKey: "chave-1",
-      fromAccountId: ANA,
-      toAccountId: BRUNO,
+      fromAccountId: ana.id,
+      toAccountNumber: bruno.accountNumber,
       amountCents: 1000,
     });
-    assert.deepEqual(listAccountTransfers(CARLA), []);
+    assert.deepEqual(listMyTransfers(carla.id), []);
+    assert.equal(listMyTransfers(ana.id).length, 1);
   });
 
-  it("conta inexistente dá ACCOUNT_NOT_FOUND", () => {
+  it("transferência com id mal formado não é encontrada", () => {
     assert.equal(
-      codeOf(() =>
-        listAccountTransfers("3f1c2a4e-8b7d-4c6a-9e2f-1a2b3c4d5eff"),
-      ),
-      "ACCOUNT_NOT_FOUND",
+      codeOf(() => getMyTransfer(ana.id, "nao-e-uuid")),
+      "TRANSFER_NOT_FOUND",
     );
   });
 
-  it("as consultas não mudam saldos nem a lista geral", () => {
+  it("as consultas não mudam saldos nem a lista de transferências", () => {
     const created = transfer({
       idempotencyKey: "chave-1",
-      fromAccountId: ANA,
-      toAccountId: BRUNO,
+      fromAccountId: ana.id,
+      toAccountNumber: bruno.accountNumber,
       amountCents: 1000,
     });
-    const balancesBefore = JSON.stringify(listAccounts());
+    const balancesBefore = [ana, bruno, carla].map(
+      (a) => findAccountById(a.id)?.balanceCents,
+    );
     const transfersBefore = JSON.stringify(listTransfers());
-    getTransfer(created.id);
-    listAccountTransfers(ANA);
-    listAccountTransfers(BRUNO);
-    assert.equal(JSON.stringify(listAccounts()), balancesBefore);
+    getMyTransfer(ana.id, created.id);
+    listMyTransfers(ana.id);
+    listMyTransfers(bruno.id);
+    assert.deepEqual(
+      [ana, bruno, carla].map((a) => findAccountById(a.id)?.balanceCents),
+      balancesBefore,
+    );
     assert.equal(JSON.stringify(listTransfers()), transfersBefore);
   });
 });

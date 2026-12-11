@@ -1,463 +1,513 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
-  title: API de Transferências Bancárias Simulada
-  version: 1.0.0
+  title: Star Bank API (simulação acadêmica local)
+  version: 2.0.0
   description: >
-    API local, sem login, com contas e transferências fictícias em BRL.
-    Todos os valores em dinheiro são inteiros em centavos. Todas as respostas
-    da API usam Content-Type application/json. Todos os erros usam o corpo
-    { error, code }.
-    Rotas inexistentes (FR5.4): o servidor trata primeiro os caminhos da API
-    descritos em paths; depois procura um arquivo da interface na pasta
-    estática; qualquer outro caminho, com qualquer método, recebe HTTP 404 com
-    o corpo { error, code } e code NOT_FOUND, descrito na resposta reutilizável
-    RouteNotFound em components.responses.
-    Um id com codificação percentual inválida no caminho (por exemplo
-    /transfers/%zz) recebe 404 NOT_FOUND, como as rotas inexistentes.
+    API local com contas, senhas e transferências fictícias em BRL, só em
+    memória: tudo se perde ao reiniciar o servidor. Todos os valores em dinheiro
+    são inteiros em centavos. Todas as respostas usam Content-Type
+    application/json, exceto a 204 de DELETE /session, e todos os erros usam o
+    corpo { error, code }.
+
+
+    Cadastro e login: POST /accounts cria a conta (senha de exatamente 14
+    letras ou números) e não abre sessão; POST /session entra com o número da
+    conta e a senha. A sessão fica no servidor e o navegador recebe só o
+    identificador, no cookie sb_session (HttpOnly, SameSite=Strict, Path=/).
+    Só há uma sessão ativa por conta. A sessão expira depois de 15 minutos sem
+    uso e, de qualquer forma, 8 horas depois do login. O cookie não tem Secure,
+    porque o acesso é por http://127.0.0.1; fora da máquina local seriam
+    necessários HTTPS e o atributo Secure.
+
+
+    Toda resposta de POST /session e de toda rota autenticada (security
+    sessionCookie), inclusive as de erro e as 401, leva Cache-Control no-store
+    (cabeçalho NoStore). Toda resposta 401 UNAUTHENTICATED também apaga o
+    cookie.
+
+
+    Esta versão 2.0.0 quebra a compatibilidade de propósito: as rotas por UUID
+    (GET /accounts, GET /accounts/{id}, GET /accounts/{id}/transfers,
+    POST /accounts/{id}/close, GET /transfers e GET /transfers/{id}) foram
+    removidas e respondem 404 NOT_FOUND, como qualquer rota inexistente. Os
+    corpos de POST /accounts e POST /transfers mudaram.
+
+
+    Ordem das verificações em toda rota: a rota existe (404 NOT_FOUND); nas
+    protegidas, a sessão (401 UNAUTHENTICATED, sem ler o corpo); nas rotas com
+    corpo, o Content-Type application/json e um JSON legível (400
+    INVALID_JSON); os campos do corpo (400 VALIDATION_ERROR); as regras de
+    negócio.
+
+
+    Rotas inexistentes: o servidor trata primeiro os caminhos descritos em
+    paths; depois procura um arquivo da interface na pasta estática; qualquer
+    outro caminho, com qualquer método, recebe HTTP 404 com code NOT_FOUND. Um
+    id com codificação percentual inválida no caminho (por exemplo
+    /me/transfers/%zz) também recebe 404 NOT_FOUND.
 servers:
   - url: http://127.0.0.1:{port}
     variables:
       port:
         default: "3000"
         description: Porta local configurada
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sb_session
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >
+        De 1 a 255 caracteres. Cada chave corresponde a uma transferência por
+        conta de origem: a mesma chave usada por outra conta é uma chave nova.
+      schema: { type: string, minLength: 1, maxLength: 255 }
+    AccountNumberPath:
+      name: accountNumber
+      in: path
+      required: true
+      schema:
+        type: string
+        description: "8 dígitos; o formato é validado pela API (INVALID_ACCOUNT_NUMBER)"
+    TransferIdPath:
+      name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  headers:
+    SetSession:
+      description: "sb_session=<43 caracteres base64url>; HttpOnly; SameSite=Strict; Path=/"
+      schema: { type: string }
+    ClearSession:
+      description: "sb_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+      schema: { type: string }
+    NoStore:
+      description: "Presente em toda resposta de POST /session e de toda rota autenticada, inclusive erros e 401"
+      schema: { type: string, const: no-store }
+  schemas:
+    Error:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code:
+          type: string
+          enum:
+            [
+              INVALID_JSON,
+              VALIDATION_ERROR,
+              IDEMPOTENCY_KEY_REQUIRED,
+              INVALID_ID,
+              INVALID_AMOUNT,
+              INVALID_PASSWORD,
+              PASSWORD_MISMATCH,
+              INVALID_ACCOUNT_NUMBER,
+              UNAUTHENTICATED,
+              INVALID_CREDENTIALS,
+              DESTINATION_UNAVAILABLE,
+              TRANSFER_NOT_FOUND,
+              NOT_FOUND,
+              IDEMPOTENCY_KEY_CONFLICT,
+              SAME_ACCOUNT,
+              INSUFFICIENT_BALANCE,
+              BALANCE_LIMIT_EXCEEDED,
+              BALANCE_NOT_ZERO,
+              ACCOUNT_ALREADY_CLOSED,
+              ACCOUNT_CLOSED,
+              INTERNAL_ERROR,
+            ]
+    AccountView:
+      type: object
+      required:
+        [
+          accountNumber,
+          agency,
+          holderName,
+          balanceCents,
+          openedOn,
+          status,
+          closedAt,
+        ]
+      properties:
+        accountNumber:
+          { type: string, pattern: "^[0-9]{8}$", example: "04815162" }
+        agency: { type: string, const: "000-1" }
+        holderName: { type: string, minLength: 1, maxLength: 100 }
+        balanceCents: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        openedOn: { type: string, format: date }
+        status: { type: string, enum: [active, closed] }
+        closedAt: { type: [string, "null"], format: date-time }
+    Counterparty:
+      type: object
+      required: [holderName, agency, accountNumber]
+      properties:
+        holderName: { type: string }
+        agency: { type: string, const: "000-1" }
+        accountNumber: { type: string, pattern: "^[0-9]{8}$" }
+    TransferView:
+      type: object
+      required: [id, direction, amountCents, createdAt, counterparty]
+      properties:
+        id: { type: string, format: uuid }
+        direction: { type: string, enum: [sent, received] }
+        amountCents: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        createdAt: { type: string, format: date-time }
+        counterparty: { $ref: "#/components/schemas/Counterparty" }
+    CreateAccountRequest:
+      type: object
+      additionalProperties: false
+      required:
+        [holderName, initialBalanceCents, password, passwordConfirmation]
+      properties:
+        holderName:
+          {
+            type: string,
+            description: "de 1 a 100 caracteres depois de remover espaços das pontas",
+          }
+        initialBalanceCents:
+          { type: number, description: "inteiro de 0 a 9007199254740991" }
+        password:
+          {
+            type: string,
+            description: "exatamente 14 caracteres [A-Za-z0-9]; maiúsculas e minúsculas fazem diferença",
+          }
+        passwordConfirmation: { type: string, description: "igual a password" }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [accountNumber, password]
+      properties:
+        accountNumber: { type: string }
+        password: { type: string }
+    TransferRequest:
+      type: object
+      additionalProperties: false
+      required: [toAccountNumber, amountCents]
+      properties:
+        toAccountNumber: { type: string }
+        amountCents: { type: number }
+  responses:
+    Unauthenticated:
+      description: >
+        UNAUTHENTICATED: sem sessão válida (ausente, apagada, expirada ou
+        substituída por um novo login). O cookie é apagado na resposta.
+      headers:
+        Set-Cookie: { $ref: "#/components/headers/ClearSession" }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            {
+              error: "Sua sessão terminou. Entre de novo.",
+              code: UNAUTHENTICATED,
+            }
+    InternalError:
+      description: INTERNAL_ERROR, sem detalhes internos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    InternalErrorNoStore:
+      description: INTERNAL_ERROR, sem detalhes internos
+      headers:
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
 paths:
   /accounts:
-    get:
-      operationId: listAccounts
-      x-owner-unit: u1-transfer-core
-      summary: Lista todas as contas com saldo (FR1.4)
-      description: >
-        Ordem por createdAt crescente; em empate, pelo id em ordem crescente.
-        Sem paginação.
-      responses:
-        "200":
-          description: Lista de contas
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AccountList"
-        "500":
-          $ref: "#/components/responses/InternalError"
     post:
       operationId: createAccount
-      x-owner-unit: u2-accounts
-      summary: Cria uma conta fictícia (FR1.1 a FR1.3)
+      summary: Cadastrar conta (pública; não abre sessão)
       description: >
-        Ordem das verificações, devolvendo o erro da primeira que falhar:
-        1 corpo JSON válido (INVALID_JSON); 2 campos obrigatórios presentes,
-        tipos certos e sem campos desconhecidos, incluindo initialBalanceCents
-        que não é número JSON (VALIDATION_ERROR); 3 nome do titular não vazio
-        depois de remover espaços das pontas e com no máximo 100 caracteres
-        (VALIDATION_ERROR); 4 saldo inicial inteiro, não negativo e no máximo
-        9007199254740991 (INVALID_AMOUNT). Quando há mais de um erro, vale o
-        primeiro nessa ordem.
+        Ordem das verificações: Content-Type e JSON legível (INVALID_JSON);
+        campos exatamente os listados, com o tipo certo (VALIDATION_ERROR; os
+        campos agency, accountNumber e openedOn são recusados como campos não
+        aceitos); nome de 1 a 100 caracteres (VALIDATION_ERROR); saldo inteiro
+        de 0 a 9007199254740991 (INVALID_AMOUNT); formato da senha
+        (INVALID_PASSWORD); confirmação igual à senha (PASSWORD_MISMATCH). A
+        resposta não leva senha, hash nem Set-Cookie. O número da conta (8
+        dígitos) e a data de abertura são gerados pelo servidor.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/CreateAccountRequest"
+            schema: { $ref: "#/components/schemas/CreateAccountRequest" }
       responses:
         "201":
-          description: Conta criada, com UUID novo e createdAt da data real
+          description: Conta criada
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Account"
+              schema: { $ref: "#/components/schemas/AccountView" }
         "400":
-          description: >
-            INVALID_JSON (passo 1, corpo não é JSON válido); VALIDATION_ERROR
-            (passo 2, campo ausente, tipo errado, campo desconhecido ou
-            initialBalanceCents que não é número JSON; passo 3, nome vazio depois
-            de remover espaços das pontas ou com mais de 100 caracteres);
-            INVALID_AMOUNT (passo 4, initialBalanceCents não inteiro, negativo ou
-            acima de 9007199254740991).
+          description: "INVALID_JSON, VALIDATION_ERROR, INVALID_AMOUNT, INVALID_PASSWORD ou PASSWORD_MISMATCH"
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /accounts/{id}:
-    get:
-      operationId: getAccount
-      x-owner-unit: u1-transfer-core
-      summary: Consulta uma conta com o saldo atual (FR1.5)
-      parameters:
-        - $ref: "#/components/parameters/AccountId"
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalError" }
+  /session:
+    post:
+      operationId: login
+      summary: Entrar (pública); substitui a sessão anterior da conta
+      description: >
+        Um corpo que não é objeto, com campo ausente, de tipo errado ou a mais,
+        dá 400 VALIDATION_ERROR. Número ou senha fora do formato, número
+        inexistente e senha incorreta dão a mesma 401 INVALID_CREDENTIALS, com
+        status, código e corpo idênticos. Uma conta encerrada consegue entrar,
+        em modo somente leitura.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
         "200":
-          description: Conta encontrada
+          description: >
+            Sessão criada. Antes, são apagadas a sessão válida do cookie
+            enviado, de qualquer conta, e a sessão anterior desta conta.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SetSession" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Account"
+              schema: { $ref: "#/components/schemas/AccountView" }
         "400":
-          description: INVALID_ID (id não é um UUID)
+          description: INVALID_JSON ou VALIDATION_ERROR
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: INVALID_CREDENTIALS, com corpo idêntico em todos os casos
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  error: "Número da conta ou senha inválidos.",
+                  code: INVALID_CREDENTIALS,
+                }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+    delete:
+      operationId: logout
+      summary: Sair (sem corpo)
+      security: [{ sessionCookie: [] }]
+      responses:
+        "204":
+          description: Sessão apagada no servidor e cookie apagado no navegador
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/ClearSession" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+  /me:
+    get:
+      operationId: getMe
+      summary: Conta da sessão
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountView" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+  /me/transfers:
+    get:
+      operationId: listMyTransfers
+      summary: Extrato da conta da sessão, da mais recente para a mais antiga
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: ACCOUNT_NOT_FOUND
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /accounts/{id}/close:
-    post:
-      operationId: closeAccount
-      summary: Encerra uma conta com saldo zero (encerramento lógico)
-      description: >
-        Sem corpo (um corpo enviado é ignorado). A conta não é apagada: passa a
-        status closed, com closedAt na data do servidor. Ordem das verificações,
-        devolvendo o erro da primeira que falhar: 1 id é UUID (INVALID_ID);
-        2 conta existe (ACCOUNT_NOT_FOUND); 3 conta ainda não encerrada
-        (ACCOUNT_ALREADY_CLOSED); 4 saldo igual a zero (BALANCE_NOT_ZERO).
-        O extrato e o saldo de uma conta encerrada continuam disponíveis.
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/TransferView" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+  /me/transfers/{transferId}:
+    get:
+      operationId: getMyTransfer
+      summary: Uma transferência de que a conta da sessão faz parte
+      security: [{ sessionCookie: [] }]
       parameters:
-        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/TransferIdPath"
+      responses:
+        "200":
+          description: OK
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferView" }
+        "400":
+          description: INVALID_ID
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404":
+          description: "TRANSFER_NOT_FOUND: inexistente ou de outras contas, com corpo idêntico"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+  /me/close:
+    post:
+      operationId: closeMyAccount
+      summary: Encerrar a conta da sessão (sem corpo; a sessão continua, somente leitura)
+      description: >
+        Só com saldo zero. Encerramento lógico: o saldo e o extrato continuam
+        disponíveis. Um corpo enviado é ignorado.
+      security: [{ sessionCookie: [] }]
       responses:
         "200":
           description: Conta encerrada
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Account"
-        "400":
-          description: INVALID_ID (id não é um UUID)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: ACCOUNT_NOT_FOUND
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/AccountView" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
         "409":
-          description: ACCOUNT_ALREADY_CLOSED (a conta já está encerrada)
+          description: ACCOUNT_ALREADY_CLOSED
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
         "422":
-          description: BALANCE_NOT_ZERO (a conta tem saldo diferente de zero)
+          description: BALANCE_NOT_ZERO
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /accounts/{id}/transfers:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
+  /destination-accounts/{accountNumber}:
     get:
-      operationId: listAccountTransfers
-      x-owner-unit: u3-history
-      summary: Lista as transferências concluídas de uma conta, como origem ou destino (FR4.3)
+      operationId: findDestination
+      summary: Titular de um destino ativo, para a revisão da transferência
       description: >
-        Da mais recente para a mais antiga; em empate de createdAt, a inserida
-        por último aparece primeiro (FR4.4). Sem paginação.
+        Só leitura e não reserva nada. Número inexistente e conta encerrada
+        dão a mesma 404 DESTINATION_UNAVAILABLE, com corpo idêntico. A resposta
+        não traz saldo nem UUID.
+      security: [{ sessionCookie: [] }]
       parameters:
-        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/AccountNumberPath"
       responses:
         "200":
-          description: Lista de transferências da conta (pode ser vazia)
+          description: OK
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/TransferList"
+              schema: { $ref: "#/components/schemas/Counterparty" }
         "400":
-          description: INVALID_ID (id não é um UUID)
+          description: INVALID_ACCOUNT_NUMBER
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
         "404":
-          description: ACCOUNT_NOT_FOUND
+          description: "DESTINATION_UNAVAILABLE: inexistente ou encerrada, com corpo idêntico"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "SAME_ACCOUNT (o destino é a conta da sessão) ou ACCOUNT_CLOSED (a conta da sessão está encerrada)"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }
   /transfers:
-    get:
-      operationId: listTransfers
-      x-owner-unit: u1-transfer-core
-      summary: Lista todas as transferências concluídas (FR4.1)
-      description: >
-        Da mais recente para a mais antiga; em empate de createdAt, a inserida
-        por último aparece primeiro (FR4.4). Sem paginação. Transferências
-        recusadas não aparecem.
-      responses:
-        "200":
-          description: Lista de transferências
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TransferList"
-        "500":
-          $ref: "#/components/responses/InternalError"
     post:
       operationId: createTransfer
-      x-owner-unit: u1-transfer-core
-      summary: Executa uma transferência com idempotência (FR2, FR3)
+      summary: Transferir da conta da sessão (a origem nunca vem do cliente)
       description: >
-        Ordem das verificações (FR2.9), devolvendo o erro da primeira que falhar:
-        1 corpo JSON válido; 2 campos obrigatórios, tipos certos e sem campos
-        desconhecidos; 3 Idempotency-Key presente e válida; 4 chave já ligada a
-        uma transferência concluída (mesmos dados devolvem a resposta original,
-        dados diferentes recebem 409); 5 para chave nova, ids bem formados,
-        contas existentes, origem diferente do destino, valor válido, saldo
-        suficiente e limite do destino; 6 operação atômica. Uma tentativa
-        recusada não registra a chave.
+        Ordem das regras de negócio: Idempotency-Key ausente
+        (IDEMPOTENCY_KEY_REQUIRED) ou com tamanho inválido (VALIDATION_ERROR);
+        chave já usada por esta conta de origem (mesmos dados devolvem a
+        original, dados diferentes dão IDEMPOTENCY_KEY_CONFLICT); origem
+        encerrada (ACCOUNT_CLOSED); número fora de 8 dígitos
+        (INVALID_ACCOUNT_NUMBER); destino inexistente ou encerrado
+        (DESTINATION_UNAVAILABLE); destino igual à origem (SAME_ACCOUNT); valor
+        fora de 1 a 9007199254740991 (INVALID_AMOUNT); saldo insuficiente
+        (INSUFFICIENT_BALANCE); destino passaria do limite
+        (BALANCE_LIMIT_EXCEEDED). Débito e crédito acontecem numa única
+        operação, sem estado parcial. Um campo de origem no corpo é recusado
+        como campo não aceito (VALIDATION_ERROR).
+      security: [{ sessionCookie: [] }]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/CreateTransferRequest"
+            schema: { $ref: "#/components/schemas/TransferRequest" }
       responses:
         "201":
-          description: >
-            Transferência registrada. Um reenvio com a mesma chave e os mesmos
-            dados recebe o mesmo status 201 e o mesmo corpo da original, sem nova
-            transferência nem mudança de saldo (FR3.3).
+          description: "Concluída, ou a original num reenvio com a mesma chave e os mesmos dados"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Transfer"
+              schema: { $ref: "#/components/schemas/TransferView" }
         "400":
-          description: >
-            INVALID_JSON (passo 1); VALIDATION_ERROR (passo 2, incluindo
-            amountCents que não é número JSON, ou passo 3 com chave vazia ou com
-            mais de 255 caracteres); IDEMPOTENCY_KEY_REQUIRED (passo 3, cabeçalho
-            ausente); INVALID_ID (passo 5, fromAccountId ou toAccountId não é
-            UUID); INVALID_AMOUNT (passo 5, amountCents não inteiro, zero,
-            negativo ou acima de 9007199254740991).
+          description: "INVALID_JSON, VALIDATION_ERROR, IDEMPOTENCY_KEY_REQUIRED, INVALID_ACCOUNT_NUMBER ou INVALID_AMOUNT"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
         "404":
-          description: ACCOUNT_NOT_FOUND (passo 5, origem ou destino não existe)
+          description: DESTINATION_UNAVAILABLE
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: IDEMPOTENCY_KEY_CONFLICT (passo 4, chave já usada com outros dados)
+          description: IDEMPOTENCY_KEY_CONFLICT
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
         "422":
-          description: >
-            ACCOUNT_CLOSED (passo 5, depois de achar as duas contas e antes de
-            SAME_ACCOUNT: origem ou destino encerrado); SAME_ACCOUNT (origem
-            igual ao destino); INSUFFICIENT_BALANCE (saldo da
-            origem menor que o valor); BALANCE_LIMIT_EXCEEDED (saldo do destino
-            passaria de 9007199254740991).
+          description: "ACCOUNT_CLOSED (origem), SAME_ACCOUNT, INSUFFICIENT_BALANCE ou BALANCE_LIMIT_EXCEEDED"
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /transfers/{id}:
-    get:
-      operationId: getTransfer
-      x-owner-unit: u3-history
-      summary: Busca uma transferência pelo id (FR4.2)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: UUID da transferência
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Transferência encontrada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transfer"
-        "400":
-          description: INVALID_ID (id não é um UUID)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: TRANSFER_NOT_FOUND
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-components:
-  parameters:
-    AccountId:
-      name: id
-      in: path
-      required: true
-      description: UUID da conta
-      schema:
-        type: string
-        format: uuid
-    IdempotencyKey:
-      name: Idempotency-Key
-      in: header
-      required: true
-      description: >
-        Texto não vazio de até 255 caracteres. Ausente gera 400
-        IDEMPOTENCY_KEY_REQUIRED; vazio ou longo demais gera 400 VALIDATION_ERROR.
-      schema:
-        type: string
-        minLength: 1
-        maxLength: 255
-  schemas:
-    Account:
-      type: object
-      additionalProperties: false
-      required: [id, holderName, balanceCents, createdAt, status, closedAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-        holderName:
-          type: string
-          maxLength: 100
-        balanceCents:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-        createdAt:
-          type: string
-          format: date-time
-          description: Instante em UTC no formato ISO 8601
-        status:
-          type: string
-          enum: [active, closed]
-          description: active enquanto a conta está em uso; closed depois do encerramento
-        closedAt:
-          type: string
-          format: date-time
-          nullable: true
-          description: Instante do encerramento em UTC (ISO 8601); null enquanto a conta está ativa
-    AccountList:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/Account"
-    CreateAccountRequest:
-      type: object
-      additionalProperties: false
-      required: [holderName, initialBalanceCents]
-      properties:
-        holderName:
-          type: string
-          maxLength: 100
-          description: Não vazio depois de remover espaços das pontas; nomes repetidos são permitidos
-        initialBalanceCents:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-    Transfer:
-      type: object
-      additionalProperties: false
-      required: [id, fromAccountId, toAccountId, amountCents, createdAt]
-      properties:
-        id:
-          type: string
-          format: uuid
-        fromAccountId:
-          type: string
-          format: uuid
-        toAccountId:
-          type: string
-          format: uuid
-        amountCents:
-          type: integer
-          minimum: 1
-          maximum: 9007199254740991
-        createdAt:
-          type: string
-          format: date-time
-          description: Instante em UTC no formato ISO 8601
-    TransferList:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/Transfer"
-    CreateTransferRequest:
-      type: object
-      additionalProperties: false
-      required: [fromAccountId, toAccountId, amountCents]
-      properties:
-        fromAccountId:
-          type: string
-          description: UUID da conta de origem; formato verificado no passo 5 (INVALID_ID)
-        toAccountId:
-          type: string
-          description: UUID da conta de destino; formato verificado no passo 5 (INVALID_ID)
-        amountCents:
-          type: integer
-          minimum: 1
-          maximum: 9007199254740991
-    Error:
-      type: object
-      additionalProperties: false
-      required: [error, code]
-      properties:
-        error:
-          type: string
-          description: Mensagem em português; em VALIDATION_ERROR, nomeia o campo
-        code:
-          type: string
-          enum:
-            - INVALID_JSON
-            - VALIDATION_ERROR
-            - IDEMPOTENCY_KEY_REQUIRED
-            - INVALID_ID
-            - INVALID_AMOUNT
-            - ACCOUNT_NOT_FOUND
-            - TRANSFER_NOT_FOUND
-            - NOT_FOUND
-            - IDEMPOTENCY_KEY_CONFLICT
-            - SAME_ACCOUNT
-            - INSUFFICIENT_BALANCE
-            - BALANCE_LIMIT_EXCEEDED
-            - BALANCE_NOT_ZERO
-            - ACCOUNT_ALREADY_CLOSED
-            - ACCOUNT_CLOSED
-            - INTERNAL_ERROR
-  responses:
-    RouteNotFound:
-      description: >
-        NOT_FOUND. Resposta de qualquer caminho que não é da API nem corresponde
-        a um arquivo da pasta estática (FR5.4), como explica info.description.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    InternalError:
-      description: INTERNAL_ERROR, sem stack trace nem caminho de arquivo; a causa vai para console.error
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/InternalErrorNoStore" }

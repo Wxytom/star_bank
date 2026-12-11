@@ -9,7 +9,9 @@ function isPlainObject(valor) {
 
 /**
  * Devolve { kind: "success", status, data },
- * { kind: "api-error", status, error, code } ou { kind: "communication-failure" }.
+ * { kind: "api-error", status, error, code, unauthenticated } ou { kind: "communication-failure" }.
+ * `unauthenticated` é verdadeiro só na 401 UNAUTHENTICATED (sessão terminada, FR4.2);
+ * a 401 INVALID_CREDENTIALS do login não conta. Uma resposta 204 (sair) é sucesso sem corpo.
  */
 export async function request(method, path, { body, idempotencyKey } = {}) {
   if (
@@ -21,7 +23,13 @@ export async function request(method, path, { body, idempotencyKey } = {}) {
   }
 
   const headers = {};
-  const init = { method, headers };
+  // O cookie de sessão HttpOnly segue sozinho, na mesma origem; nada fica em cache.
+  const init = {
+    method,
+    headers,
+    credentials: "same-origin",
+    cache: "no-store",
+  };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
@@ -37,6 +45,9 @@ export async function request(method, path, { body, idempotencyKey } = {}) {
   try {
     const response = await fetch(path, init);
     const texto = await response.text();
+    if (response.status === 204) {
+      return { kind: "success", status: 204, data: {} };
+    }
 
     let json;
     try {
@@ -59,6 +70,8 @@ export async function request(method, path, { body, idempotencyKey } = {}) {
         status: response.status,
         error: json.error,
         code: json.code,
+        unauthenticated:
+          response.status === 401 && json.code === "UNAUTHENTICATED",
       };
     }
     return COMMUNICATION_FAILURE;

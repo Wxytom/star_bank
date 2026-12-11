@@ -30,5 +30,13 @@
     "scope": "express",
     "status": "complete",
     "request": "0a944490"
+  },
+  {
+    "uuid": "01a2600e-9d20-7ae5-b195-d3062d3615d6",
+    "slug": "cadastro-login",
+    "dirName": "261210-cadastro-login",
+    "scope": "bugfix",
+    "status": "in-flight",
+    "request": "dce353e4"
   }
 ]

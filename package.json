@@ -17,6 +17,7 @@
     "vendor:copy": "tsx scripts/copy-vendor.ts"
   },
   "dependencies": {
+    "argon2": "^0.45.2",
     "express": "^5.3.0"
   },
   "devDependencies": {

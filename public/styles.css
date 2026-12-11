@@ -664,9 +664,8 @@ select:focus-visible {
 }
 
 #transfer-message:not(:empty),
-#create-message:not(:empty),
 #close-message:not(:empty),
-#accounts-notice:not(:empty) {
+#login-notice:not(:empty) {
   color: var(--sb-on-mint);
   background: var(--sb-mint-soft);
   border-left-color: var(--sb-mint);

@@ -62,7 +62,9 @@
 
 - NEVER integrar com banco real, nem usar dinheiro real ou credenciais reais (affirmed 2026-12-04)
 
-- NEVER implementar login ou autenticação nesta versão (affirmed 2026-12-04)
+- NEVER implementar login ou autenticação fora da exceção autorizada abaixo (affirmed 2026-12-04; revisto 2026-12-09)
+- Exceção autorizada pela pessoa em 2026-12-09, só para a mudança acadêmica local de cadastro de contas e login (intent cadastro-login-sessao): cadastro, login e sessão com contas e senhas fictícias, mantidas apenas na memória do processo Node.js
+- NEVER usar credenciais reais, dinheiro real ou serviços bancários reais, nem na exceção de autenticação acima (affirmed 2026-12-09)
 
 - NEVER usar CORS com origem curinga (`*`) ou liberar origens que não sejam a origem local da interface web (affirmed 2026-12-04)
 

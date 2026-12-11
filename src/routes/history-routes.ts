@@ -1,11 +1,17 @@
 import {
-  getTransferHandler,
-  listAccountTransfersHandler,
-} from "../controllers/history-controller.js";
+  getMyTransferHandler,
+  listMyTransfersHandler,
+} from "../controllers/me-controller.js";
+import { noStore, requireSession } from "../http/session-middleware.js";
 import type { Router } from "../http/shared.js";
 
-/** Rotas de U3: consultas do histórico (só leitura). */
+/** Consultas do extrato da conta da sessão (só leitura). */
 export function registerHistoryRoutes(router: Router): void {
-  router.get("/transfers/:id", getTransferHandler);
-  router.get("/accounts/:id/transfers", listAccountTransfersHandler);
+  router.get("/me/transfers", noStore, requireSession, listMyTransfersHandler);
+  router.get(
+    "/me/transfers/:transferId",
+    noStore,
+    requireSession,
+    getMyTransferHandler,
+  );
 }

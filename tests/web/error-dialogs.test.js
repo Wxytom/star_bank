@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import { errorDialogFor } from "../../public/error-dialogs.js";
 
 const AMOUNT_TEXT =
   "Informe o valor em reais com até duas casas depois da vírgula, por exemplo 123,45.";
 
 describe("errorDialogFor", () => {
-  it("E1: foco na origem se vazia, senão no destino", () => {
-    assert.equal(errorDialogFor("E1", { fromEmpty: true }).focus, "from");
-    assert.equal(errorDialogFor("E1", { fromEmpty: false }).focus, "to");
+  it("E1: número de destino inválido, com foco no destino", () => {
+    const result = errorDialogFor("E1");
     assert.equal(
-      errorDialogFor("E1", { fromEmpty: true }).message,
-      "Escolha a conta de origem e a de destino.",
+      result.message,
+      "Informe o número da conta de destino, com 8 dígitos.",
     );
-    // FR6.4: só o destino faltando, com a origem fixa na sessão.
+    assert.equal(result.focus, "to");
     assert.equal(
-      errorDialogFor("E1", { fromEmpty: false }).message,
-      "Escolha uma conta de destino.",
+      errorDialogFor("E1", { apiMessage: "texto da API" }).message,
+      "texto da API",
     );
   });
 
@@ -38,25 +36,24 @@ describe("errorDialogFor", () => {
     assert.equal(result.focus, "amount");
   });
 
-  it("E5: contas iguais com foco no destino", () => {
+  it("E5: destino igual à origem, com a mensagem de D7 e foco no destino", () => {
     const result = errorDialogFor("E5");
     assert.equal(
       result.message,
-      "A conta de origem e a de destino devem ser diferentes.",
+      "A conta de destino deve ser diferente da origem.",
     );
     assert.equal(result.focus, "to");
   });
 
-  it("E6: foco no destino quando o texto da API fala do destino, senão na origem", () => {
-    const destino = errorDialogFor("E6", {
-      apiMessage: "A conta de destino não foi encontrada.",
-    });
-    const origem = errorDialogFor("E6", {
-      apiMessage: "A conta de origem não foi encontrada.",
-    });
-    assert.equal(destino.focus, "to");
-    assert.equal(origem.focus, "from");
-    assert.equal(destino.message, "A conta de destino não foi encontrada.");
+  it("E6: destino indisponível (inexistente ou encerrado, mesma mensagem), foco no destino", () => {
+    const result = errorDialogFor("E6");
+    assert.equal(result.message, "Conta de destino indisponível.");
+    assert.equal(result.focus, "to");
+    assert.equal(
+      errorDialogFor("E6", { apiMessage: "Conta de destino indisponível." })
+        .message,
+      "Conta de destino indisponível.",
+    );
   });
 
   it("E9: foco no botão Confirmar", () => {
@@ -93,13 +90,18 @@ describe("errorDialogFor", () => {
     );
   });
 
-  it("E14 a E16: foco no botão certo e título do contexto", () => {
+  it("E13: cadastro não confirmado não manda conferir uma lista de contas", () => {
+    const result = errorDialogFor("E13");
     assert.equal(
-      errorDialogFor("E14", { apiMessage: "x", screen: "accounts" }).focus,
-      "retry-accounts",
+      result.message,
+      "Não foi possível confirmar o cadastro. Tente criar a conta de novo.",
     );
+    assert.equal(result.focus, "holder");
+  });
+
+  it("E14 e E15: foco no botão certo e título do contexto", () => {
     assert.equal(
-      errorDialogFor("E14", { screen: "balance" }).focus,
+      errorDialogFor("E14", { apiMessage: "x", screen: "balance" }).focus,
       "retry-balance",
     );
     assert.match(
@@ -111,7 +113,73 @@ describe("errorDialogFor", () => {
       errorDialogFor("E15").title,
       "Não foi possível carregar o extrato",
     );
-    assert.equal(errorDialogFor("E16").focus, "menu-balance");
-    assert.equal(errorDialogFor("E16").message, "Conta não encontrada.");
+  });
+
+  it("nenhum cenário cita seletor de conta, UUID ou contas de exemplo (FR9.5)", () => {
+    for (let number = 1; number <= 26; number++) {
+      const { message, title } = errorDialogFor(`E${number}`);
+      const text = `${title} ${message}`.toLowerCase();
+      assert.ok(!text.includes("uuid"), `E${number}`);
+      assert.ok(!text.includes("conta de exemplo"), `E${number}`);
+      assert.ok(!text.includes("lista de contas"), `E${number}`);
+      assert.ok(!text.includes("escolha uma conta"), `E${number}`);
+    }
+  });
+});
+
+describe("errorDialogFor: cadastro, login e sessão (FR8.4, D7)", () => {
+  it("E22: senha fora do formato, com foco na senha", () => {
+    const result = errorDialogFor("E22");
+    assert.equal(
+      result.message,
+      "A senha precisa ter exatamente 14 letras ou números.",
+    );
+    assert.equal(result.focus, "password");
+  });
+
+  it("E23: confirmação diferente, com foco na confirmação", () => {
+    const result = errorDialogFor("E23");
+    assert.equal(
+      result.message,
+      "A confirmação da senha é diferente da senha.",
+    );
+    assert.equal(result.focus, "password-confirmation");
+  });
+
+  it("E24: credenciais inválidas, com a mensagem genérica e foco no número da conta", () => {
+    const result = errorDialogFor("E24");
+    assert.equal(result.title, "Não foi possível entrar");
+    assert.equal(result.message, "Número da conta ou senha inválidos.");
+    assert.equal(result.focus, "login-number");
+    assert.equal(
+      errorDialogFor("E24", {
+        apiMessage: "Número da conta ou senha inválidos.",
+      }).message,
+      "Número da conta ou senha inválidos.",
+    );
+  });
+
+  it("E25: falha de comunicação no login", () => {
+    const result = errorDialogFor("E25");
+    assert.match(result.message, /Não foi possível falar com a API/);
+    assert.equal(result.focus, "login-number");
+  });
+
+  it("E26: falha ao sair mantém a pessoa na tela, com foco no botão Sair", () => {
+    const result = errorDialogFor("E26");
+    assert.equal(result.title, "Não foi possível sair");
+    assert.equal(result.focus, "logout");
+  });
+
+  it("E21: conta da sessão encerrada leva o foco à origem", () => {
+    const result = errorDialogFor("E21", {
+      apiMessage:
+        "A conta da sessão está encerrada. Ela só consulta saldo e extrato.",
+    });
+    assert.equal(result.focus, "from");
+    assert.equal(
+      errorDialogFor("E21").message,
+      "A conta da sessão está encerrada. Ela só consulta saldo e extrato.",
+    );
   });
 });
