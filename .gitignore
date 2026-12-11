@@ -34,3 +34,11 @@ aidlc/diagnostics/
 # Node.js
 node_modules/
 dist/
+
+# Ambiente, logs e arquivos locais
+.env
+.env.*
+*.log
+coverage/
+.DS_Store
+.vscode/
