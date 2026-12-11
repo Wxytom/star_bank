@@ -54,7 +54,3 @@ npm run check:concurrency
 ## Sobre o projeto
 
 Projeto acadêmico gerado com AI-DLC no Kiro.
-
-- **Disciplina:**
-- **Integrantes:**
-  -
