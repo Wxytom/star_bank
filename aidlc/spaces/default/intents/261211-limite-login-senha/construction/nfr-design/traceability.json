@@ -1,0 +1,13 @@
+{
+  "stage": "nfr-design",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "security-design.md seção 1: noStore continua a primeira peça de POST /session, inclusive na 429 de TooManyLoginAttemptsError" },
+    { "id": "NFR2", "status": "OK", "target": "security-design.md seção 1: chave pelo texto do número, recusa antes de procurar a conta, Retry-After calculado só das janelas" },
+    { "id": "NFR3", "status": "OK", "target": "security-design.md seção 1 ADR-001: reserva antes do Argon2id; performance-design.md: dentro da mesma janela, no máximo 5 verificações em andamento por número e 20 no total, e falhas confirmadas limitadas por janela, sem teto de verificações por minuto" },
+    { "id": "NFR4", "status": "OK", "target": "security-design.md seção 1: expiração em 15 minutos, limpeza antes de inserir, MAX_ENTRIES 10000 sem evicção de travas; scalability-design.md" },
+    { "id": "NFR5", "status": "OK", "target": "observability-design.md: o módulo do limite não loga; recusa só com code" },
+    { "id": "NFR6", "status": "Deferred", "target": "Build and Test: testes e verificações atuais continuam passando, ajustados só nas senhas de teste" },
+    { "id": "NFR7", "status": "OK", "target": "security-design.md: só módulos próprios (login-throttle, password-policy, holder-name-policy), sem dependência nova" }
+  ]
+}

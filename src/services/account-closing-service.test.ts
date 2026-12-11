@@ -8,7 +8,7 @@ import { findAccountById, resetAccountStore } from "./account-service.js";
 import { listMyTransfers } from "./history-service.js";
 import { resetTransferStore, transfer } from "./transfer-service.js";
 
-const PASSWORD = "Teste123Senha4";
+const PASSWORD = "frase de teste do caixa!";
 
 let ana: Account;
 let bruno: Account;

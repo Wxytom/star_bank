@@ -10,7 +10,7 @@ import {
   transfer,
 } from "./transfer-service.js";
 
-const PASSWORD = "Teste123Senha4";
+const PASSWORD = "frase de teste do caixa!";
 
 let ana: Account;
 let bruno: Account;

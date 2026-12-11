@@ -2,10 +2,16 @@ import { randomUUID } from "node:crypto";
 import { DomainError } from "../http/shared.js";
 import { AGENCY, type Account } from "../models/account.js";
 import { addAccount, drawFreeAccountNumber } from "./account-service.js";
+import { hasForbiddenCharacters } from "./holder-name-policy.js";
 import { hashPassword } from "./password-hasher.js";
+import {
+  isValidRegistrationPassword,
+  normalizePassword,
+} from "./password-policy.js";
 
 const MAX_HOLDER_NAME_LENGTH = 100;
-const PASSWORD_PATTERN = /^[A-Za-z0-9]{14}$/;
+const INVALID_PASSWORD_MESSAGE =
+  "A senha precisa ter de 12 a 64 caracteres e pelo menos um símbolo de pontuação, como ! ? . , @ ou #.";
 
 export interface CreateAccountInput {
   readonly holderName: string;
@@ -39,6 +45,13 @@ export async function createAccount(
       `O campo holderName não pode ficar vazio nem ter mais de ${MAX_HOLDER_NAME_LENGTH} caracteres.`,
     );
   }
+  // No texto original: o `trim` removeria esses caracteres das pontas (FR4.1).
+  if (hasForbiddenCharacters(input.holderName)) {
+    throw new DomainError(
+      "VALIDATION_ERROR",
+      "O campo holderName não pode ter caracteres de controle, como quebra de linha ou tabulação.",
+    );
+  }
   const balance = input.initialBalanceCents;
   if (!Number.isSafeInteger(balance) || balance < 0) {
     throw new DomainError(
@@ -46,19 +59,18 @@ export async function createAccount(
       "O campo initialBalanceCents precisa ser um inteiro de 0 até 9007199254740991.",
     );
   }
-  if (!PASSWORD_PATTERN.test(input.password)) {
-    throw new DomainError(
-      "INVALID_PASSWORD",
-      "A senha precisa ter exatamente 14 letras ou números.",
-    );
+  const password = normalizePassword(input.password);
+  const confirmation = normalizePassword(input.passwordConfirmation);
+  if (!isValidRegistrationPassword(password)) {
+    throw new DomainError("INVALID_PASSWORD", INVALID_PASSWORD_MESSAGE);
   }
-  if (input.passwordConfirmation !== input.password) {
+  if (confirmation !== password) {
     throw new DomainError(
       "PASSWORD_MISMATCH",
       "A confirmação da senha é diferente da senha.",
     );
   }
-  const passwordHash = await hashPassword(input.password);
+  const passwordHash = await hashPassword(password);
   // Daqui até o fim da função não há `await`.
   const now = new Date();
   const account: Account = {

@@ -71,6 +71,14 @@ describe("errorDialogFor", () => {
     assert.equal(result.focus, "holder");
   });
 
+  it("E11 com caracteres de controle: mensagem nova do nome, com foco no titular", () => {
+    const result = errorDialogFor("E11", { reason: "CONTROL_CHARACTERS" });
+    assert.equal(
+      result.message,
+      "O campo holderName não pode ter caracteres de controle, como quebra de linha ou tabulação.",
+    );
+    assert.equal(result.focus, "holder");
+  });
   it("E7, E8 e E12 repassam o texto da API", () => {
     assert.equal(
       errorDialogFor("E7", { apiMessage: "limite" }).message,
@@ -116,7 +124,7 @@ describe("errorDialogFor", () => {
   });
 
   it("nenhum cenário cita seletor de conta, UUID ou contas de exemplo (FR9.5)", () => {
-    for (let number = 1; number <= 26; number++) {
+    for (let number = 1; number <= 27; number++) {
       const { message, title } = errorDialogFor(`E${number}`);
       const text = `${title} ${message}`.toLowerCase();
       assert.ok(!text.includes("uuid"), `E${number}`);
@@ -132,7 +140,7 @@ describe("errorDialogFor: cadastro, login e sessão (FR8.4, D7)", () => {
     const result = errorDialogFor("E22");
     assert.equal(
       result.message,
-      "A senha precisa ter exatamente 14 letras ou números.",
+      "A senha precisa ter de 12 a 64 caracteres e pelo menos um símbolo de pontuação, como ! ? . , @ ou #.",
     );
     assert.equal(result.focus, "password");
   });
@@ -159,6 +167,15 @@ describe("errorDialogFor: cadastro, login e sessão (FR8.4, D7)", () => {
     );
   });
 
+  it("E27: limite de tentativas de login, com foco no número da conta", () => {
+    const result = errorDialogFor("E27");
+    assert.equal(result.title, "Não foi possível entrar");
+    assert.equal(
+      result.message,
+      "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+    );
+    assert.equal(result.focus, "login-number");
+  });
   it("E25: falha de comunicação no login", () => {
     const result = errorDialogFor("E25");
     assert.match(result.message, /Não foi possível falar com a API/);

@@ -14,6 +14,11 @@ import {
   findAccountById,
   resetAccountStore,
 } from "./services/account-service.js";
+import { noStore } from "./http/session-middleware.js";
+import {
+  resetLoginThrottle,
+  setThrottleClock,
+} from "./services/login-throttle.js";
 import { initPasswordHasher } from "./services/password-hasher.js";
 import {
   createSession,
@@ -26,7 +31,7 @@ import {
   resetTransferStore,
 } from "./services/transfer-service.js";
 
-const PASSWORD = "Teste123Senha4";
+const PASSWORD = "frase de teste do caixa!";
 
 interface Layer {
   name: string;
@@ -54,11 +59,13 @@ function routePieces(): Map<string, string[]> {
 interface MockResponse {
   locals: Record<string, unknown>;
   appended: string[];
+  headers: Record<string, string>;
   statusCode?: number;
   body?: unknown;
   ended: boolean;
   headersSent: boolean;
   append(name: string, value: string): void;
+  setHeader(name: string, value: string): void;
   status(code: number): MockResponse;
   json(body: unknown): void;
   end(): void;
@@ -68,10 +75,14 @@ function mockResponse(locals: Record<string, unknown> = {}): MockResponse {
   const res: MockResponse = {
     locals,
     appended: [],
+    headers: {},
     ended: false,
     headersSent: false,
     append(_name, value) {
       res.appended.push(value);
+    },
+    setHeader(name, value) {
+      res.headers[name] = value;
     },
     status(code) {
       res.statusCode = code;
@@ -170,6 +181,153 @@ describe("app: pilha de rotas", () => {
   });
 });
 
+/** Passa pelas peças de POST /session: noStore, o handler e o tratamento de erros. */
+async function postSession(
+  body: unknown,
+  cookie?: string,
+): Promise<MockResponse> {
+  const res = mockResponse();
+  const req = request({
+    method: "POST",
+    path: "/session",
+    body,
+    headers: cookie === undefined ? {} : { cookie },
+  });
+  noStore(req, res as unknown as Response, noopNext);
+  try {
+    await loginHandler(req, res as unknown as Response, noopNext);
+  } catch (error) {
+    errorHandler(error, req, res as unknown as Response, noopNext);
+  }
+  return res;
+}
+
+describe("app: limite de login (POST /session)", () => {
+  before(async () => {
+    await initPasswordHasher();
+  });
+
+  beforeEach(() => {
+    resetAccountStore();
+    resetSessionStore();
+    resetLoginThrottle();
+    setThrottleClock(() => 5_000_000);
+    mock.method(console, "warn", () => undefined);
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
+    setThrottleClock();
+    resetLoginThrottle();
+  });
+
+  async function fiveWrongAttempts(accountNumber: string): Promise<void> {
+    for (let i = 0; i < 5; i += 1) {
+      const res = await postSession({ accountNumber, password: "errada123" });
+      assert.equal(res.statusCode, 401);
+    }
+  }
+
+  it("a 6ª tentativa recebe 429 com código, mensagem, Retry-After e no-store, sem Set-Cookie", async () => {
+    const account = await newAccount("Ana", 0);
+    await fiveWrongAttempts(account.accountNumber);
+    const res = await postSession({
+      accountNumber: account.accountNumber,
+      password: PASSWORD,
+    });
+    assert.equal(res.statusCode, 429);
+    assert.deepEqual(res.body, {
+      error:
+        "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+      code: "TOO_MANY_LOGIN_ATTEMPTS",
+    });
+    assert.match(res.headers["Retry-After"] ?? "", /^[1-9][0-9]*$/);
+    assert.equal(res.headers["Retry-After"], String(15 * 60));
+    assert.equal(res.headers["Cache-Control"], "no-store");
+    assert.equal(res.appended.length, 0);
+  });
+
+  it("a 429 de um número existente e a de um inexistente são iguais", async () => {
+    const account = await newAccount("Ana", 0);
+    await fiveWrongAttempts(account.accountNumber);
+    await fiveWrongAttempts("99999999");
+    const existing = await postSession({
+      accountNumber: account.accountNumber,
+      password: PASSWORD,
+    });
+    const unknown = await postSession({
+      accountNumber: "99999999",
+      password: PASSWORD,
+    });
+    assert.equal(existing.statusCode, 429);
+    assert.equal(unknown.statusCode, 429);
+    assert.deepEqual(existing.body, unknown.body);
+    assert.equal(existing.headers["Retry-After"], unknown.headers["Retry-After"]);
+    assert.equal(existing.headers["Cache-Control"], "no-store");
+    assert.equal(unknown.headers["Cache-Control"], "no-store");
+  });
+
+  it("com o limite travado, um corpo inválido continua recebendo 400 e não conta como falha", async () => {
+    const account = await newAccount("Ana", 0);
+    await fiveWrongAttempts(account.accountNumber);
+    const invalid = await postSession({ accountNumber: account.accountNumber });
+    assert.equal(invalid.statusCode, 400);
+    assert.equal(
+      (invalid.body as { code: string }).code,
+      "VALIDATION_ERROR",
+    );
+    assert.equal(invalid.headers["Retry-After"], undefined);
+    // Corpos inválidos de outro número não gastam o limite global.
+    for (let i = 0; i < 30; i += 1) {
+      const res = await postSession({ accountNumber: "11111111" });
+      assert.equal(res.statusCode, 400);
+    }
+    const ok = await postSession({
+      accountNumber: "11111111",
+      password: "qualquer",
+    });
+    assert.equal(ok.statusCode, 401);
+  });
+
+  it("a 429 não tem Set-Cookie e não mexe na sessão existente", async () => {
+    const accountA = await newAccount("Ana", 0);
+    const accountB = await newAccount("Bruno", 0);
+    const loginA = await postSession({
+      accountNumber: accountA.accountNumber,
+      password: PASSWORD,
+    });
+    assert.equal(loginA.statusCode, 200);
+    const cookie = loginA.appended[0] ?? "";
+    const sessionId = cookie.slice("sb_session=".length, "sb_session=".length + 43);
+    assert.equal(revalidate(sessionId), accountA.id);
+
+    await fiveWrongAttempts(accountB.accountNumber);
+    const refused = await postSession(
+      { accountNumber: accountB.accountNumber, password: PASSWORD },
+      `sb_session=${sessionId}`,
+    );
+    assert.equal(refused.statusCode, 429);
+    assert.equal(refused.appended.length, 0);
+    assert.equal(revalidate(sessionId), accountA.id);
+  });
+
+  it("a linha de log da recusa tem só o code, sem número nem senha", async () => {
+    const account = await newAccount("Ana", 0);
+    await fiveWrongAttempts(account.accountNumber);
+    const warn = mock.method(console, "warn", () => undefined);
+    await postSession({
+      accountNumber: account.accountNumber,
+      password: PASSWORD,
+    });
+    const line = String(warn.mock.calls[0]?.arguments[0]);
+    assert.deepEqual(JSON.parse(line.replace(/^[^{]*/, "")), {
+      code: "TOO_MANY_LOGIN_ATTEMPTS",
+    });
+    assert.ok(!line.includes(account.accountNumber));
+    assert.ok(!line.includes(PASSWORD));
+  });
+});
+
 describe("app: handlers e log de recusas", () => {
   before(async () => {
     await initPasswordHasher();
@@ -179,10 +337,14 @@ describe("app: handlers e log de recusas", () => {
     resetAccountStore();
     resetTransferStore();
     resetSessionStore();
+    resetLoginThrottle();
+    setThrottleClock(() => 5_000_000);
   });
 
   afterEach(() => {
     mock.restoreAll();
+    setThrottleClock();
+    resetLoginThrottle();
   });
 
   it("POST /transfers com a sessão apagada antes da revalidação dá 401 e não muda saldos", async () => {
@@ -336,7 +498,7 @@ describe("app: handlers e log de recusas", () => {
             holderName: "Bia",
             initialBalanceCents: 0,
             password: PASSWORD,
-            passwordConfirmation: "Outra456Senha7",
+            passwordConfirmation: "outra frase do caixa?",
           },
         }),
         mockResponse() as unknown as Response,

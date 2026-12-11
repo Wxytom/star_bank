@@ -1,6 +1,7 @@
 import express from "express";
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { fileURLToPath } from "node:url";
+import { TooManyLoginAttemptsError } from "./errors/domain-error.js";
 import { clearSessionCookie } from "./http/session-middleware.js";
 import { DomainError, toHttpError } from "./http/shared.js";
 import { registerAccountRoutes } from "./routes/account-routes.js";
@@ -50,6 +51,10 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   // Toda resposta 401 UNAUTHENTICATED apaga o cookie (D2).
   if (body.code === "UNAUTHENTICATED") {
     clearSessionCookie(res);
+  }
+  // A recusa do limite de login diz em segundos quando tentar de novo (FR3.7).
+  if (normalized instanceof TooManyLoginAttemptsError) {
+    res.setHeader("Retry-After", String(normalized.retryAfterSeconds));
   }
   // Recusas: uma única linha de log, aqui, só com `code` (e o valor, na transferência).
   if (status !== 500 && req.method === "POST") {

@@ -1,6 +1,15 @@
-import { DomainError } from "../errors/domain-error.js";
+import {
+  DomainError,
+  TooManyLoginAttemptsError,
+} from "../errors/domain-error.js";
 import type { Account } from "../models/account.js";
 import { findAccountByNumber, getPasswordHash } from "./account-service.js";
+import {
+  reserveLoginAttempt,
+  settleLoginAttempt,
+  type Outcome,
+} from "./login-throttle.js";
+import { normalizePassword } from "./password-policy.js";
 import { getDummyHash, verifyPassword } from "./password-hasher.js";
 import {
   createSession,
@@ -15,10 +24,6 @@ export type PasswordVerifier = (
 ) => Promise<boolean>;
 
 const ACCOUNT_NUMBER_PATTERN = /^[0-9]{8}$/;
-const PASSWORD_PATTERN = /^[A-Za-z0-9]{14}$/;
-// Texto fixo de 14 caracteres para a verificação simulada de um formato inválido:
-// a senha enviada pode ter qualquer tamanho até o limite do corpo (security-design, seção 1).
-const FIXED_DUMMY_PASSWORD = "A1b2C3d4E5f6G7";
 
 let verifier: PasswordVerifier = verifyPassword;
 
@@ -51,34 +56,45 @@ export async function login(
   password: string,
   cookieSessionId?: string,
 ): Promise<LoginResult> {
-  // Sem a inicialização, isto lança um erro interno e nada é gerado aqui.
-  const dummyHash = getDummyHash();
+  // O limite vem antes de tudo: nada de conta, hash ou sessão numa recusa (FR3.3).
+  const reservation = reserveLoginAttempt(accountNumber);
+  if (reservation.blocked) {
+    throw new TooManyLoginAttemptsError(reservation.retryAfterSeconds);
+  }
+  // Qualquer exceção que não seja um 401 desfaz a reserva.
+  let outcome: Outcome = "error";
+  try {
+    // Sem a inicialização, isto lança um erro interno e nada é gerado aqui.
+    const dummyHash = getDummyHash();
+    // O login não aplica regra de composição: qualquer texto é verificado.
+    const normalized = normalizePassword(password);
 
-  if (
-    !ACCOUNT_NUMBER_PATTERN.test(accountNumber) ||
-    !PASSWORD_PATTERN.test(password)
-  ) {
-    await verifier(dummyHash, FIXED_DUMMY_PASSWORD);
-    throw invalidCredentials();
-  }
-  const account = findAccountByNumber(accountNumber);
-  const realHash = account ? getPasswordHash(account.id) : undefined;
-  if (!account || realHash === undefined) {
-    await verifier(dummyHash, password);
-    throw invalidCredentials();
-  }
-  if (!(await verifier(realHash, password))) {
-    throw invalidCredentials();
-  }
+    const account = ACCOUNT_NUMBER_PATTERN.test(accountNumber)
+      ? findAccountByNumber(accountNumber)
+      : undefined;
+    const realHash = account ? getPasswordHash(account.id) : undefined;
+    if (!account || realHash === undefined) {
+      await verifier(dummyHash, normalized);
+      outcome = "failure";
+      throw invalidCredentials();
+    }
+    if (!(await verifier(realHash, normalized))) {
+      outcome = "failure";
+      throw invalidCredentials();
+    }
 
-  // Bloco síncrono, sem `await` (security-design, seção 2).
-  if (
-    cookieSessionId !== undefined &&
-    revalidate(cookieSessionId) !== undefined
-  ) {
-    deleteSession(cookieSessionId);
+    // Bloco síncrono, sem `await` (security-design, seção 2).
+    if (
+      cookieSessionId !== undefined &&
+      revalidate(cookieSessionId) !== undefined
+    ) {
+      deleteSession(cookieSessionId);
+    }
+    deleteSessionOfAccount(account.id);
+    const sessionId = createSession(account.id);
+    outcome = "success";
+    return { account, sessionId };
+  } finally {
+    settleLoginAttempt(reservation.ticket, outcome);
   }
-  deleteSessionOfAccount(account.id);
-  const sessionId = createSession(account.id);
-  return { account, sessionId };
 }

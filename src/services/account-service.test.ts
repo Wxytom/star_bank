@@ -10,7 +10,7 @@ import {
   toAccountView,
 } from "./account-service.js";
 
-const PASSWORD = "Teste123Senha4";
+const PASSWORD = "frase de teste do caixa!";
 
 function newAccount(holderName: string, initialBalanceCents = 0) {
   return createAccount({

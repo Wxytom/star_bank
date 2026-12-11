@@ -13,9 +13,17 @@ Ao iniciar, a aplicação **não tem nenhuma conta**: não há contas de exemplo
 
 ### Regra da senha
 
-A senha tem **exatamente 14 caracteres**, todos letras de A a Z (maiúsculas ou minúsculas) ou dígitos de 0 a 9, sem símbolos nem espaços. Maiúsculas e minúsculas fazem diferença. A confirmação precisa ser igual à senha. Use apenas senhas fictícias, por exemplo `Teste123Senha4`.
+Esta regra é **específica deste projeto acadêmico**, não um padrão do mercado, e vale só no **cadastro**. A senha tem de **12 a 64 caracteres** (contados depois da normalização Unicode NFC, um por ponto de código) e **pelo menos um símbolo de pontuação ASCII**, como `! ? . , @` ou `#`. Espaços e acentos são permitidos, mas o espaço não conta como símbolo. Caracteres de controle, como quebra de linha, não são aceitos. Maiúsculas e minúsculas fazem diferença. A confirmação precisa ser igual à senha. Use apenas senhas fictícias, por exemplo `frase de teste do caixa!`.
+
+O **login** não aplica essa regra: ele normaliza o texto em NFC e confere com o hash da conta. Uma senha antiga de 14 letras ou números, por exemplo, continua entrando numa conta que já a tinha.
+
+O nome do titular (`holderName`) também não pode ter caracteres de controle, como quebra de linha ou tabulação.
 
 O servidor guarda só um hash Argon2id da senha (memória de 19 MiB, 2 iterações, paralelismo 1 e salt aleatório de 16 bytes). A senha, a confirmação e o hash nunca aparecem em respostas, logs ou mensagens de erro.
+
+### Limite de tentativas de login
+
+O `POST /session` tem um limite temporário, só na memória do processo: **5 falhas para o mesmo número de conta em 15 minutos** ou **20 falhas no total em 1 minuto**. Passado o limite, a resposta é `429` com `TOO_MANY_LOGIN_ATTEMPTS`, `Cache-Control: no-store` e `Retry-After` (segundos até o fim do bloqueio, no mínimo 1; quando os dois limites valem, o maior). Um corpo inválido continua recebendo `400` e não conta como falha. A `429` é igual para um número existente e para um inexistente, não cria nem apaga sessão e não envia `Set-Cookie`. Um login correto apaga a contagem do número. Reiniciar o servidor zera tudo.
 
 ### Sessão
 
@@ -25,13 +33,13 @@ O servidor guarda só um hash Argon2id da senha (memória de 19 MiB, 2 iteraçõ
 - **Sair** apaga a sessão no servidor e o cookie no navegador. O mesmo identificador não funciona mais.
 - Uma conta **encerrada** ainda consegue entrar, em modo somente leitura (saldo e extrato).
 
-> **Uso fora da máquina local:** o cookie não usa o atributo `Secure`, porque o acesso é por `http://127.0.0.1`. Se esta aplicação fosse exposta fora da máquina local, seria preciso servir por HTTPS e acrescentar `Secure` ao cookie. Não há limite de tentativas de login (risco aceito desta simulação local).
+> **Uso fora da máquina local:** o cookie não usa o atributo `Secure`, porque o acesso é por `http://127.0.0.1`. Se esta aplicação fosse exposta fora da máquina local, seria preciso servir por HTTPS e acrescentar `Secure` ao cookie.
 
 **Todos os valores da API são inteiros em centavos** (`2500` são R$ 25,00). A API nunca usa números com vírgula ou ponto decimal.
 
 ## Endpoints
 
-A especificação completa (corpos, respostas e códigos de erro de cada operação) está em [`openapi.yaml`](openapi.yaml), na versão 2.0.0. Você pode colar o conteúdo num visualizador OpenAPI, como o Swagger Editor online.
+A especificação completa (corpos, respostas e códigos de erro de cada operação) está em [`openapi.yaml`](openapi.yaml), na versão 3.0.0. Você pode colar o conteúdo num visualizador OpenAPI, como o Swagger Editor online.
 
 | Método e caminho                            | Sessão | O que faz                                                                                    | Sucesso |
 | ------------------------------------------- | ------ | -------------------------------------------------------------------------------------------- | ------- |
@@ -53,7 +61,7 @@ Regras que valem para todas as rotas:
 - **Sem cache:** a resposta do login e de toda rota autenticada, inclusive as de erro e as `401`, leva `Cache-Control: no-store`. Toda `401 UNAUTHENTICATED` também apaga o cookie.
 - **Corpo JSON:** as rotas com corpo (`POST /accounts`, `POST /session` e `POST /transfers`) exigem `Content-Type: application/json`; senão, `400 INVALID_JSON`. As rotas sem corpo ignoram um corpo enviado.
 - **Rotas removidas:** `GET /accounts`, `GET /accounts/{id}`, `GET /accounts/{id}/transfers`, `POST /accounts/{id}/close`, `GET /transfers` e `GET /transfers/{id}` não existem mais e respondem `404 NOT_FOUND`, como qualquer rota desconhecida.
-- **Login com resposta única:** número com formato inválido, número inexistente e senha errada dão a **mesma** `401 INVALID_CREDENTIALS`, com o mesmo corpo.
+- **Login com resposta única:** número com formato inválido, número inexistente e senha errada dão a **mesma** `401 INVALID_CREDENTIALS`, com o mesmo corpo. Ordem das verificações do login: corpo (`400`, sem contar falha), limite de tentativas (`429`), número e senha (`401`, conta como falha) e sucesso (`200`).
 - **Destino indisponível:** número de destino inexistente e conta encerrada dão a mesma `404 DESTINATION_UNAVAILABLE`.
 - **Encerrar conta:** só com saldo zero; o encerramento é lógico (o saldo e o extrato continuam disponíveis). Uma conta encerrada não transfere, não encerra de novo e não é destino de transferência, mas o reenvio idempotente de uma transferência já concluída continua devolvendo a resposta original.
 - **Idempotência:** `POST /transfers` exige `Idempotency-Key` (1 a 255 caracteres). A chave vale **por conta de origem**: a mesma chave de outra conta é uma chave nova.
@@ -69,11 +77,12 @@ Todo erro tem o formato `{ "error": "mensagem", "code": "CODIGO" }`.
 | `IDEMPOTENCY_KEY_REQUIRED` | 400    | O cabeçalho Idempotency-Key é obrigatório.                                                | `POST /transfers` sem o cabeçalho                            |
 | `INVALID_ID`               | 400    | O id informado não é um UUID válido.                                                      | `transferId` que não é um UUID                               |
 | `INVALID_AMOUNT`           | 400    | (explica a faixa)                                                                         | valor que não é um inteiro válido (zero, negativo, etc.)     |
-| `INVALID_PASSWORD`         | 400    | A senha precisa ter exatamente 14 letras ou números.                                      | cadastro com a senha fora do formato                         |
+| `INVALID_PASSWORD`         | 400    | A senha precisa ter de 12 a 64 caracteres e pelo menos um símbolo de pontuação, como ! ? . , @ ou #. | cadastro com a senha fora da regra                           |
 | `PASSWORD_MISMATCH`        | 400    | A confirmação da senha é diferente da senha.                                              | cadastro com a confirmação diferente                         |
 | `INVALID_ACCOUNT_NUMBER`   | 400    | Informe o número da conta com 8 dígitos.                                                  | busca de destino ou transferência com número inválido        |
 | `UNAUTHENTICATED`          | 401    | Sua sessão terminou. Entre de novo.                                                       | rota protegida sem sessão válida                             |
 | `INVALID_CREDENTIALS`      | 401    | Número da conta ou senha inválidos.                                                       | login, nos três casos de falha                               |
+| `TOO_MANY_LOGIN_ATTEMPTS`  | 429    | Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.                      | login com o número ou o limite global travado (`Retry-After`) |
 | `DESTINATION_UNAVAILABLE`  | 404    | Conta de destino indisponível.                                                            | destino inexistente ou encerrado                             |
 | `TRANSFER_NOT_FOUND`       | 404    | Transferência não encontrada.                                                             | inexistente ou de outras contas                              |
 | `NOT_FOUND`                | 404    | Rota não encontrada.                                                                      | rota inexistente, inclusive as removidas                     |
@@ -102,16 +111,16 @@ Observações:
 
 ```bash
 # Bash (10000 centavos = R$ 100,00)
-curl -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" -d '{"holderName":"Ana","initialBalanceCents":10000,"password":"Teste123Senha4","passwordConfirmation":"Teste123Senha4"}'
+curl -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" -d '{"holderName":"Ana","initialBalanceCents":10000,"password":"frase de teste do caixa!","passwordConfirmation":"frase de teste do caixa!"}'
 # 5000 centavos = R$ 50,00
-curl -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" -d '{"holderName":"Bruno","initialBalanceCents":5000,"password":"Outra456Senha7","passwordConfirmation":"Outra456Senha7"}'
+curl -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" -d '{"holderName":"Bruno","initialBalanceCents":5000,"password":"outra frase do caixa?","passwordConfirmation":"outra frase do caixa?"}'
 ```
 
 ```powershell
 # PowerShell (10000 centavos = R$ 100,00)
-'{"holderName":"Ana","initialBalanceCents":10000,"password":"Teste123Senha4","passwordConfirmation":"Teste123Senha4"}' | curl.exe -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" --data-binary '@-'
+'{"holderName":"Ana","initialBalanceCents":10000,"password":"frase de teste do caixa!","passwordConfirmation":"frase de teste do caixa!"}' | curl.exe -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" --data-binary '@-'
 # 5000 centavos = R$ 50,00
-'{"holderName":"Bruno","initialBalanceCents":5000,"password":"Outra456Senha7","passwordConfirmation":"Outra456Senha7"}' | curl.exe -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" --data-binary '@-'
+'{"holderName":"Bruno","initialBalanceCents":5000,"password":"outra frase do caixa?","passwordConfirmation":"outra frase do caixa?"}' | curl.exe -s -i -X POST http://127.0.0.1:3000/accounts -H "Content-Type: application/json" --data-binary '@-'
 ```
 
 Esperado: status `201` e a conta, **sem senha, sem hash e sem `Set-Cookie`**:
@@ -132,15 +141,42 @@ Esperado: status `201` e a conta, **sem senha, sem hash e sem `Set-Cookie`**:
 
 ```bash
 # Bash
-curl -s -i -c cookies.txt -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" -d '{"accountNumber":"NUMERO_DA_ANA","password":"Teste123Senha4"}'
+curl -s -i -c cookies.txt -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" -d '{"accountNumber":"NUMERO_DA_ANA","password":"frase de teste do caixa!"}'
 ```
 
 ```powershell
 # PowerShell
-'{"accountNumber":"NUMERO_DA_ANA","password":"Teste123Senha4"}' | curl.exe -s -i -c cookies.txt -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" --data-binary '@-'
+'{"accountNumber":"NUMERO_DA_ANA","password":"frase de teste do caixa!"}' | curl.exe -s -i -c cookies.txt -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" --data-binary '@-'
 ```
 
 Esperado: status `200`, `Cache-Control: no-store`, o cabeçalho `Set-Cookie: sb_session=...; HttpOnly; SameSite=Strict; Path=/` e a conta no corpo.
+
+#### Limite de tentativas (429)
+
+Para ver o limite, mande a senha errada 5 vezes para o mesmo número de conta e tente de novo (a senha certa também é recusada enquanto o bloqueio vale):
+
+```bash
+# Bash: 6 tentativas seguidas; a última mostra a resposta completa
+for i in 1 2 3 4 5; do curl -s -o /dev/null -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" -d '{"accountNumber":"NUMERO_DA_ANA","password":"senha errada!"}'; done
+curl -s -i -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" -d '{"accountNumber":"NUMERO_DA_ANA","password":"frase de teste do caixa!"}'
+```
+
+```powershell
+# PowerShell
+1..5 | ForEach-Object { '{"accountNumber":"NUMERO_DA_ANA","password":"senha errada!"}' | curl.exe -s -o NUL -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" --data-binary '@-' }
+'{"accountNumber":"NUMERO_DA_ANA","password":"frase de teste do caixa!"}' | curl.exe -s -i -X POST http://127.0.0.1:3000/session -H "Content-Type: application/json" --data-binary '@-'
+```
+
+Esperado: status `429`, `Cache-Control: no-store`, `Retry-After` com um valor próximo de `900` (segundos até o fim do bloqueio, no máximo 15 minutos), **sem** `Set-Cookie` e o corpo:
+
+```json
+{
+  "error": "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+  "code": "TOO_MANY_LOGIN_ATTEMPTS"
+}
+```
+
+Reiniciar o servidor zera a contagem.
 
 ### 3. Consultar a conta da sessão
 
@@ -327,6 +363,7 @@ Transferência concluída {"id":"UUID_DA_TRANSFERENCIA","amountCents":2500}
 Transferência recusada {"code":"INSUFFICIENT_BALANCE","amountCents":900000}
 Cadastro recusado {"code":"PASSWORD_MISMATCH"}
 Login recusado {"code":"INVALID_CREDENTIALS"}
+Login recusado {"code":"TOO_MANY_LOGIN_ATTEMPTS"}
 ```
 
 Um erro inesperado (500) grava só `code`, `name` e as linhas de pilha, sem a mensagem do erro. Cadastro, login e saída com sucesso não geram log.

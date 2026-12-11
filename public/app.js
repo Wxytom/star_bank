@@ -16,6 +16,7 @@ import {
   MSG_SESSION_ENDED,
   errorDialogFor,
 } from "./error-dialogs.js";
+import { holderNameProblem } from "./holder-name-rules.js";
 import { passwordProblem } from "./password-rules.js";
 import { cleanAccountNumber, isAccountNumber } from "./transfer-accounts.js";
 import { createTransferAttempts } from "./transfer-attempt.js";
@@ -23,7 +24,6 @@ import { createTransferAttempts } from "./transfer-attempt.js";
 const MSG_NEW_BALANCE_UNAVAILABLE = "Novo saldo indisponível no momento";
 const MSG_SOURCE_BALANCE_UNAVAILABLE = "Saldo indisponível no momento";
 const SOURCE_BALANCE_HIDDEN = "R$ ••••••";
-const MAX_HOLDER_NAME_LENGTH = 100;
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -433,6 +433,11 @@ function bindLogin() {
 
     const accountNumber = cleanAccountNumber(loginNumber.value);
     const password = loginPassword.value;
+    // FR2.4: o login não aplica a regra do cadastro; só confere que a senha não está vazia.
+    if (password === "") {
+      showErrorDialog(errorDialogFor("E24"));
+      return;
+    }
 
     loggingIn = true;
     loginSubmit.disabled = true;
@@ -446,7 +451,10 @@ function bindLogin() {
         loginForm.reset();
         showMenu();
       } else if (result.kind === "api-error") {
-        showErrorDialog(errorDialogFor("E24", { apiMessage: result.error }));
+        // FR3.12: a 429 abre o popup do limite e devolve o foco ao número da conta.
+        const scenario =
+          result.code === "TOO_MANY_LOGIN_ATTEMPTS" ? "E27" : "E24";
+        showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }));
       } else {
         showErrorDialog(errorDialogFor("E25"));
       }
@@ -482,9 +490,9 @@ registerForm.addEventListener("submit", async (event) => {
   if (registering) return;
 
   const holderName = holderNameInput.value;
-  const trimmedName = holderName.trim();
-  if (trimmedName.length === 0 || trimmedName.length > MAX_HOLDER_NAME_LENGTH) {
-    showErrorDialog(errorDialogFor("E11"));
+  const nameProblem = holderNameProblem(holderName);
+  if (nameProblem !== null) {
+    showErrorDialog(errorDialogFor("E11", { reason: nameProblem }));
     return;
   }
   const balance = parseReaisToCents(initialBalanceInput.value, {
@@ -540,7 +548,14 @@ registerForm.addEventListener("submit", async (event) => {
               : result.code === "PASSWORD_MISMATCH"
                 ? "E23"
                 : "E12";
-      showErrorDialog(errorDialogFor(scenario, { apiMessage: result.error }));
+      showErrorDialog(
+        errorDialogFor(scenario, {
+          apiMessage: result.error,
+          reason: result.error.includes("caracteres de controle")
+            ? "CONTROL_CHARACTERS"
+            : undefined,
+        }),
+      );
     } else {
       showErrorDialog(errorDialogFor("E13"));
     }

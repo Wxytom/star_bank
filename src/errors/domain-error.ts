@@ -9,6 +9,7 @@ export type ErrorCode =
   | "INVALID_ACCOUNT_NUMBER"
   | "UNAUTHENTICATED"
   | "INVALID_CREDENTIALS"
+  | "TOO_MANY_LOGIN_ATTEMPTS"
   | "DESTINATION_UNAVAILABLE"
   | "TRANSFER_NOT_FOUND"
   | "NOT_FOUND"
@@ -33,6 +34,7 @@ export const HTTP_STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   INVALID_ACCOUNT_NUMBER: 400,
   UNAUTHENTICATED: 401,
   INVALID_CREDENTIALS: 401,
+  TOO_MANY_LOGIN_ATTEMPTS: 429,
   DESTINATION_UNAVAILABLE: 404,
   TRANSFER_NOT_FOUND: 404,
   NOT_FOUND: 404,
@@ -53,5 +55,16 @@ export class DomainError extends Error {
   ) {
     super(message);
     this.name = "DomainError";
+  }
+}
+
+/** Limite temporário de tentativas de login (FR3.7): vira 429 com `Retry-After`. */
+export class TooManyLoginAttemptsError extends DomainError {
+  constructor(readonly retryAfterSeconds: number) {
+    super(
+      "TOO_MANY_LOGIN_ATTEMPTS",
+      "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+    );
+    this.name = "TooManyLoginAttemptsError";
   }
 }

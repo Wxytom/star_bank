@@ -38,5 +38,13 @@
     "scope": "bugfix",
     "status": "complete",
     "request": "dce353e4"
+  },
+  {
+    "uuid": "01a26361-873e-7204-87ea-c08a89aff629",
+    "slug": "limite-login-senha",
+    "dirName": "261211-limite-login-senha",
+    "scope": "bugfix",
+    "status": "complete",
+    "request": "adf6a7fd"
   }
 ]

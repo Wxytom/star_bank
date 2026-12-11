@@ -18,8 +18,12 @@ export const MSG_SAME_ACCOUNT =
 export const MSG_DESTINATION_UNAVAILABLE = "Conta de destino indisponível.";
 export const MSG_HOLDER_NAME =
   "Informe o nome do titular, com até 100 caracteres.";
+export const MSG_HOLDER_NAME_CONTROL =
+  "O campo holderName não pode ter caracteres de controle, como quebra de linha ou tabulação.";
 export const MSG_INVALID_PASSWORD =
-  "A senha precisa ter exatamente 14 letras ou números.";
+  "A senha precisa ter de 12 a 64 caracteres e pelo menos um símbolo de pontuação, como ! ? . , @ ou #.";
+export const MSG_TOO_MANY_LOGIN_ATTEMPTS =
+  "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.";
 export const MSG_PASSWORD_MISMATCH =
   "A confirmação da senha é diferente da senha.";
 export const MSG_INVALID_CREDENTIALS = "Número da conta ou senha inválidos.";
@@ -102,7 +106,10 @@ export function errorDialogFor(scenario, detail = {}) {
     case "E11":
       return {
         title: TITLE_REGISTER,
-        message: MSG_HOLDER_NAME,
+        message:
+          detail.reason === "CONTROL_CHARACTERS"
+            ? MSG_HOLDER_NAME_CONTROL
+            : MSG_HOLDER_NAME,
         focus: "holder",
       };
     case "E12":
@@ -183,6 +190,12 @@ export function errorDialogFor(scenario, detail = {}) {
       return {
         title: TITLE_LOGIN,
         message: MSG_COMMUNICATION,
+        focus: "login-number",
+      };
+    case "E27":
+      return {
+        title: TITLE_LOGIN,
+        message: MSG_TOO_MANY_LOGIN_ATTEMPTS,
         focus: "login-number",
       };
     case "E26":

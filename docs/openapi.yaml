@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Star Bank API (simulação acadêmica local)
-  version: 2.0.0
+  version: 3.0.0
   description: >
     API local com contas, senhas e transferências fictícias em BRL, só em
     memória: tudo se perde ao reiniciar o servidor. Todos os valores em dinheiro
@@ -10,9 +10,12 @@ info:
     corpo { error, code }.
 
 
-    Cadastro e login: POST /accounts cria a conta (senha de exatamente 14
-    letras ou números) e não abre sessão; POST /session entra com o número da
-    conta e a senha. A sessão fica no servidor e o navegador recebe só o
+    Cadastro e login: POST /accounts cria a conta (senha de 12 a 64
+    caracteres, com pelo menos um símbolo; regra específica deste projeto) e
+    não abre sessão; POST /session entra com o número da conta e a senha e tem
+    um limite temporário de tentativas (5 falhas por número em 15 minutos e 20
+    falhas no total em 1 minuto, com 429 TOO_MANY_LOGIN_ATTEMPTS e o cabeçalho
+    Retry-After). A sessão fica no servidor e o navegador recebe só o
     identificador, no cookie sb_session (HttpOnly, SameSite=Strict, Path=/).
     Só há uma sessão ativa por conta. A sessão expira depois de 15 minutos sem
     uso e, de qualquer forma, 8 horas depois do login. O cookie não tem Secure,
@@ -26,7 +29,12 @@ info:
     cookie.
 
 
-    Esta versão 2.0.0 quebra a compatibilidade de propósito: as rotas por UUID
+    A versão 3.0.0 endurece o cadastro: uma senha de 14 letras ou números,
+    sem símbolo, que era válida na versão 2.0.0, passa a receber 400
+    INVALID_PASSWORD. O login ganhou a resposta 429.
+
+
+    A versão 2.0.0 quebrou a compatibilidade de propósito: as rotas por UUID
     (GET /accounts, GET /accounts/{id}, GET /accounts/{id}/transfers,
     POST /accounts/{id}/close, GET /transfers e GET /transfers/{id}) foram
     removidas e respondem 404 NOT_FOUND, como qualquer rota inexistente. Os
@@ -88,6 +96,9 @@ components:
     NoStore:
       description: "Presente em toda resposta de POST /session e de toda rota autenticada, inclusive erros e 401"
       schema: { type: string, const: no-store }
+    RetryAfter:
+      description: "Segundos inteiros até o fim do bloqueio de login (mínimo 1)"
+      schema: { type: integer, minimum: 1 }
   schemas:
     Error:
       type: object
@@ -108,6 +119,7 @@ components:
               INVALID_ACCOUNT_NUMBER,
               UNAUTHENTICATED,
               INVALID_CREDENTIALS,
+              TOO_MANY_LOGIN_ATTEMPTS,
               DESTINATION_UNAVAILABLE,
               TRANSFER_NOT_FOUND,
               NOT_FOUND,
@@ -166,23 +178,31 @@ components:
         holderName:
           {
             type: string,
-            description: "de 1 a 100 caracteres depois de remover espaços das pontas",
+            description: "de 1 a 100 caracteres depois de remover espaços das pontas; aceita acentos, números, espaços, hífen, apóstrofo, ponto, vírgula e outros símbolos; recusa caracteres de controle (Unicode Cc) e U+2028 e U+2029 em qualquer posição (VALIDATION_ERROR)",
           }
         initialBalanceCents:
           { type: number, description: "inteiro de 0 a 9007199254740991" }
         password:
           {
             type: string,
-            description: "exatamente 14 caracteres [A-Za-z0-9]; maiúsculas e minúsculas fazem diferença",
+            description: "regra específica deste projeto acadêmico, não uma exigência universal: depois de normalizada em Unicode NFC, de 12 a 64 pontos de código (sem agrupar emoji compostos), com pelo menos um dos 32 símbolos ASCII de pontuação; o espaço é permitido e não conta como símbolo; caracteres de controle (Unicode Cc), U+2028 e U+2029 são recusados (INVALID_PASSWORD); maiúsculas e minúsculas fazem diferença",
           }
-        passwordConfirmation: { type: string, description: "igual a password" }
+        passwordConfirmation:
+          {
+            type: string,
+            description: "igual a password depois da normalização NFC",
+          }
     LoginRequest:
       type: object
       additionalProperties: false
       required: [accountNumber, password]
       properties:
         accountNumber: { type: string }
-        password: { type: string }
+        password:
+          {
+            type: string,
+            description: "texto qualquer; o login não aplica a regra do cadastro. É normalizado em NFC e verificado contra o hash guardado",
+          }
     TransferRequest:
       type: object
       additionalProperties: false
@@ -206,6 +226,24 @@ components:
               error: "Sua sessão terminou. Entre de novo.",
               code: UNAUTHENTICATED,
             }
+    TooManyLoginAttempts:
+      description: >
+        TOO_MANY_LOGIN_ATTEMPTS: 5 falhas do número em 15 minutos ou 20 falhas
+        globais em 1 minuto; corpo igual para qualquer número. Só vale para um
+        corpo estruturalmente válido (JSON legível com exatamente accountNumber
+        e password, ambos texto); um corpo inválido recebe o 400 antes. Esta
+        resposta não cria, não apaga nem altera sessão e não envia Set-Cookie.
+      headers:
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            {
+              error: "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+              code: TOO_MANY_LOGIN_ATTEMPTS,
+            }
     InternalError:
       description: INTERNAL_ERROR, sem detalhes internos
       content:
@@ -227,9 +265,10 @@ paths:
         Ordem das verificações: Content-Type e JSON legível (INVALID_JSON);
         campos exatamente os listados, com o tipo certo (VALIDATION_ERROR; os
         campos agency, accountNumber e openedOn são recusados como campos não
-        aceitos); nome de 1 a 100 caracteres (VALIDATION_ERROR); saldo inteiro
-        de 0 a 9007199254740991 (INVALID_AMOUNT); formato da senha
-        (INVALID_PASSWORD); confirmação igual à senha (PASSWORD_MISMATCH). A
+        aceitos); nome de 1 a 100 caracteres e sem caracteres de controle
+        (VALIDATION_ERROR); saldo inteiro de 0 a 9007199254740991
+        (INVALID_AMOUNT); regra da senha (INVALID_PASSWORD); confirmação igual
+        à senha depois do NFC (PASSWORD_MISMATCH). A
         resposta não leva senha, hash nem Set-Cookie. O número da conta (8
         dígitos) e a data de abertura são gerados pelo servidor.
       requestBody:
@@ -254,11 +293,15 @@ paths:
       operationId: login
       summary: Entrar (pública); substitui a sessão anterior da conta
       description: >
-        Um corpo que não é objeto, com campo ausente, de tipo errado ou a mais,
-        dá 400 VALIDATION_ERROR. Número ou senha fora do formato, número
-        inexistente e senha incorreta dão a mesma 401 INVALID_CREDENTIALS, com
-        status, código e corpo idênticos. Uma conta encerrada consegue entrar,
-        em modo somente leitura.
+        Ordem das verificações: (1) corpo, com 400 INVALID_JSON ou
+        VALIDATION_ERROR (um corpo que não é objeto, com campo ausente, de tipo
+        errado ou a mais), que não conta como falha; (2) limite de tentativas,
+        com 429 TOO_MANY_LOGIN_ATTEMPTS; (3) número e senha, com 401
+        INVALID_CREDENTIALS, que conta como falha; (4) sucesso, com 200. Número
+        fora do formato, número inexistente e senha incorreta dão a mesma 401,
+        com status, código e corpo idênticos. A senha não tem regra de formato
+        no login. Uma conta encerrada consegue entrar, em modo somente leitura.
+        Toda resposta leva Cache-Control no-store.
       requestBody:
         required: true
         content:
@@ -294,6 +337,7 @@ paths:
                   error: "Número da conta ou senha inválidos.",
                   code: INVALID_CREDENTIALS,
                 }
+        "429": { $ref: "#/components/responses/TooManyLoginAttempts" }
         "500": { $ref: "#/components/responses/InternalErrorNoStore" }
     delete:
       operationId: logout

@@ -8,8 +8,9 @@ const REQUESTS = 100;
 const AMOUNT_CENTS = 10;
 const ACCOUNTS = 3;
 const INITIAL_BALANCE_CENTS = 100_000;
-// Senha fictícia de 14 caracteres alfanuméricos, só para esta simulação local.
-const PASSWORD = "Teste123Senha4";
+// Senha fictícia da regra do cadastro (12 a 64 caracteres e um símbolo), só para esta simulação local.
+// O roteiro faz só 3 logins, longe do limite de 5 falhas por número e de 20 tentativas por minuto.
+const PASSWORD = "frase de teste do caixa!";
 
 interface AccountView {
   accountNumber: string;
